@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87ceeb);
+scene.background = new THREE.Color(0x050508);
 
 const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, 0.1, 1000);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -9,51 +9,56 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 document.body.appendChild(renderer.domElement);
 
-// Свет
-scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-const dir = new THREE.DirectionalLight(0xffffff, 0.8);
-dir.position.set(5, 10, 5);
-scene.add(dir);
+// ===== ОСВЕЩЕНИЕ =====
+scene.add(new THREE.AmbientLight(0x101018, 0.3));
 
-// Комната 20x20, высота 4
+const playerLight = new THREE.PointLight(0x33ccff, 25, 18, 1.8);
+playerLight.position.set(0, 1.7, 5);
+scene.add(playerLight);
+
+const lightOrb = new THREE.Mesh(
+  new THREE.SphereGeometry(0.12, 16, 16),
+  new THREE.MeshBasicMaterial({ color: 0x33ccff })
+);
+scene.add(lightOrb);
+
+// ===== КОМНАТА =====
 const ROOM = 20, WALL_H = 4;
 const floor = new THREE.Mesh(
   new THREE.PlaneGeometry(ROOM, ROOM),
-  new THREE.MeshStandardMaterial({ color: 0x999999 })
+  new THREE.MeshStandardMaterial({ color: 0x444450, roughness: 0.9 })
 );
 floor.rotation.x = -Math.PI / 2;
 scene.add(floor);
 
 const ceiling = new THREE.Mesh(
   new THREE.PlaneGeometry(ROOM, ROOM),
-  new THREE.MeshStandardMaterial({ color: 0xdddddd, side: THREE.DoubleSide })
+  new THREE.MeshStandardMaterial({ color: 0x222228, side: THREE.DoubleSide })
 );
 ceiling.rotation.x = Math.PI / 2;
 ceiling.position.y = WALL_H;
 scene.add(ceiling);
 
-const wallMat = new THREE.MeshStandardMaterial({ color: 0x778899, side: THREE.DoubleSide });
+const wallMat = new THREE.MeshStandardMaterial({ color: 0x555566, side: THREE.DoubleSide, roughness: 0.8 });
 function makeWall(w, h, pos, rotY) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallMat);
   m.position.copy(pos);
   m.rotation.y = rotY;
   scene.add(m);
-  return m;
 }
 makeWall(ROOM, WALL_H, new THREE.Vector3(0, WALL_H/2, -ROOM/2), 0);
 makeWall(ROOM, WALL_H, new THREE.Vector3(0, WALL_H/2,  ROOM/2), Math.PI);
 makeWall(ROOM, WALL_H, new THREE.Vector3(-ROOM/2, WALL_H/2, 0), Math.PI/2);
 makeWall(ROOM, WALL_H, new THREE.Vector3( ROOM/2, WALL_H/2, 0), -Math.PI/2);
 
-// Кнопка «выхода» на дальней стене
 const exitButton = new THREE.Mesh(
   new THREE.BoxGeometry(1.2, 1.2, 0.1),
-  new THREE.MeshStandardMaterial({ color: 0xff3333, emissive: 0x440000 })
+  new THREE.MeshStandardMaterial({ color: 0xff3333, emissive: 0x660000 })
 );
 exitButton.position.set(0, 1.6, -ROOM/2 + 0.06);
 scene.add(exitButton);
 
-// Игрок
+// ===== ИГРОК =====
 const player = {
   pos: new THREE.Vector3(0, 1.7, 5),
   vel: new THREE.Vector3(),
@@ -64,7 +69,7 @@ const player = {
 };
 const GRAVITY = 25, JUMP = 8, SPEED = 5;
 
-// Управление мышью (зажать и вести)
+// ===== МЫШЬ (ПК) =====
 let dragging = false;
 renderer.domElement.addEventListener('mousedown', () => dragging = true);
 addEventListener('mouseup', () => dragging = false);
@@ -75,71 +80,128 @@ addEventListener('mousemove', e => {
   player.pitch = Math.max(-1.5, Math.min(1.5, player.pitch));
 });
 
-// Сенсорный обзор (любая половина экрана)
-let touchLook = null;
-renderer.domElement.addEventListener('touchstart', e => {
-  for (const t of e.changedTouches) {
-    if (!touchLook) {
-      touchLook = { id: t.identifier, x: t.clientX, y: t.clientY };
-    }
-  }
-}, { passive: true });
-renderer.domElement.addEventListener('touchmove', e => {
-  for (const t of e.changedTouches) {
-    if (touchLook && t.identifier === touchLook.id) {
-      player.yaw   -= (t.clientX - touchLook.x) * 0.005;
-      player.pitch -= (t.clientY - touchLook.y) * 0.005;
-      player.pitch = Math.max(-1.5, Math.min(1.5, player.pitch));
-      touchLook.x = t.clientX; touchLook.y = t.clientY;
-    }
-  }
-}, { passive: true });
-renderer.domElement.addEventListener('touchend', e => {
-  for (const t of e.changedTouches)
-    if (touchLook && t.identifier === touchLook.id) touchLook = null;
-}, { passive: true });
+// ===== ТАЧ-ОБЗОР (правая зона) =====
+const lookZone = document.getElementById('lookZone');
+let lookTouch = null;
 
-// Кнопки на экране для телефона
-const mobileKeys = { forward: false, back: false, left: false, right: false, jump: false };
-function makeMobileBtn(label, key, bottom, right) {
-  const b = document.createElement('button');
-  b.textContent = label;
-  Object.assign(b.style, {
-    position: 'fixed', bottom, right, width: '60px', height: '60px',
-    borderRadius: '50%', background: 'rgba(255,255,255,0.25)',
-    border: '2px solid rgba(255,255,255,0.6)', color: '#fff',
-    fontSize: '20px', pointerEvents: 'auto', zIndex: 10, touchAction: 'none'
-  });
-  b.addEventListener('touchstart', e => { e.preventDefault(); mobileKeys[key] = true; });
-  b.addEventListener('touchend',   e => { e.preventDefault(); mobileKeys[key] = false; });
-  document.body.appendChild(b);
-  return b;
-}
-if ('ontouchstart' in window) {
-  makeMobileBtn('▲', 'forward', '90px', '20px');
-  makeMobileBtn('▼', 'back',    '20px', '20px');
-  makeMobileBtn('◀', 'left',    '20px', '90px');
-  makeMobileBtn('▶', 'right',   '20px', '160px');
-  makeMobileBtn('⤒', 'jump',    '90px', '90px');
+function applyLookDelta(dx, dy) {
+  player.yaw   -= dx * 0.005;
+  player.pitch -= dy * 0.005;
+  player.pitch = Math.max(-1.5, Math.min(1.5, player.pitch));
 }
 
-// Клавиатура
+lookZone.addEventListener('touchstart', e => {
+  for (const t of e.changedTouches) {
+    if (lookTouch === null) {
+      lookTouch = { id: t.identifier, x: t.clientX, y: t.clientY };
+    }
+  }
+  e.preventDefault();
+}, { passive: false });
+
+lookZone.addEventListener('touchmove', e => {
+  for (const t of e.changedTouches) {
+    if (lookTouch && t.identifier === lookTouch.id) {
+      applyLookDelta(t.clientX - lookTouch.x, t.clientY - lookTouch.y);
+      lookTouch.x = t.clientX;
+      lookTouch.y = t.clientY;
+    }
+  }
+  e.preventDefault();
+}, { passive: false });
+
+lookZone.addEventListener('touchend', e => {
+  for (const t of e.changedTouches) {
+    if (lookTouch && t.identifier === lookTouch.id) lookTouch = null;
+  }
+  e.preventDefault();
+}, { passive: false });
+
+lookZone.addEventListener('touchcancel', () => { lookTouch = null; });
+
+// ===== ДЖОЙСТИК =====
+const joyBase = document.getElementById('joystickBase');
+const joyKnob = document.getElementById('joystickKnob');
+const joyMaxDist = 50; // максимум смещения кнопки от центра
+const joyVec = { x: 0, y: 0 }; // -1..1
+let joyTouchId = null;
+
+function joyStart(e) {
+  const t = e.changedTouches[0];
+  if (joyTouchId !== null) return;
+  joyTouchId = t.identifier;
+  joyMove(e);
+  e.preventDefault();
+}
+
+function joyMove(e) {
+  if (joyTouchId === null) return;
+  let touch = null;
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyTouchId) { touch = t; break; }
+  }
+  if (!touch) return;
+
+  const rect = joyBase.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+
+  let dx = touch.clientX - cx;
+  let dy = touch.clientY - cy;
+  const dist = Math.hypot(dx, dy);
+  if (dist > joyMaxDist) {
+    dx = (dx / dist) * joyMaxDist;
+    dy = (dy / dist) * joyMaxDist;
+  }
+  joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+
+  joyVec.x = dx / joyMaxDist;   // вправо +, влево -
+  joyVec.y = dy / joyMaxDist;   // вниз +, вверх -
+
+  e.preventDefault();
+}
+
+function joyEnd(e) {
+  if (joyTouchId === null) return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyTouchId) {
+      joyTouchId = null;
+      joyVec.x = 0;
+      joyVec.y = 0;
+      joyKnob.style.transform = 'translate(0, 0)';
+    }
+  }
+}
+
+joyBase.addEventListener('touchstart', joyStart, { passive: false });
+joyBase.addEventListener('touchmove',  joyMove,  { passive: false });
+joyBase.addEventListener('touchend',   joyEnd,   { passive: false });
+joyBase.addEventListener('touchcancel',joyEnd,   { passive: false });
+
+// ===== ПРЫЖОК =====
+const mobileKeys = { jump: false };
+const jumpBtn = document.getElementById('btnJump');
+jumpBtn.addEventListener('touchstart', e => { e.preventDefault(); mobileKeys.jump = true; }, { passive: false });
+jumpBtn.addEventListener('touchend',   e => { e.preventDefault(); mobileKeys.jump = false; }, { passive: false });
+jumpBtn.addEventListener('touchcancel',e => { e.preventDefault(); mobileKeys.jump = false; }, { passive: false });
+
+// ===== КЛАВИАТУРА =====
 const keys = {};
 addEventListener('keydown', e => keys[e.code] = true);
 addEventListener('keyup',   e => keys[e.code] = false);
 
-// Клик по кнопке-выходу в 3D
+// ===== КНОПКА ВЫХОДА В 3D =====
 const raycaster = new THREE.Raycaster();
-const center = new THREE.Vector2(0, 0);
+const centerVec = new THREE.Vector2(0, 0);
 let exitTaps = 0;
 
 function checkExit() {
-  raycaster.setFromCamera(center, camera);
+  raycaster.setFromCamera(centerVec, camera);
   const hits = raycaster.intersectObject(exitButton);
   if (hits.length > 0 && hits[0].distance < 4) {
     exitTaps++;
     exitButton.material.emissive.setHex(0xff0000);
-    setTimeout(() => exitButton.material.emissive.setHex(0x440000), 150);
+    setTimeout(() => exitButton.material.emissive.setHex(0x660000), 150);
     if (exitTaps >= 2) {
       document.body.innerHTML =
         '<div style="color:#fff;font:24px sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;background:#000;text-align:center;padding:20px">Спасибо за игру! Можете закрыть вкладку.</div>';
@@ -154,37 +216,39 @@ document.getElementById('exitBtn').addEventListener('click', () => {
   window.close();
 });
 
-// Клик/тап по 3D-кнопке
 renderer.domElement.addEventListener('click', checkExit);
-renderer.domElement.addEventListener('touchend', e => {
-  if (e.changedTouches.length === 1 && !touchLook) checkExit();
-});
 
-// Полноэкранный режим
+// ===== ПОЛНОЭКРАН + ГОРИЗОНТАЛЬНАЯ ОРИЕНТАЦИЯ =====
 const fullBtn = document.getElementById('fullscreenBtn');
-fullBtn.addEventListener('click', () => {
+
+async function enterFullscreenLandscape() {
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+    }
+    if (screen.orientation?.lock) {
+      await screen.orientation.lock('landscape').catch(() => {});
+    }
+  } catch (e) { /* не поддерживается */ }
+}
+
+fullBtn.addEventListener('click', async () => {
   if (!document.fullscreenElement) {
-    document.documentElement.requestFullscreen?.().then(() => {
-      screen.orientation?.lock?.('landscape').catch(() => {});
-    }).catch(() => {});
+    await enterFullscreenLandscape();
   } else {
     document.exitFullscreen?.();
   }
 });
 
-// Однократный запрос полноэкрана при первом касании
-let fsRequested = false;
-const requestFS = () => {
-  if (fsRequested) return;
-  fsRequested = true;
-  if (!document.fullscreenElement) {
-    document.documentElement.requestFullscreen?.().catch(() => {});
-    screen.orientation?.lock?.('landscape').catch(() => {});
-  }
-};
-document.addEventListener('touchstart', requestFS, { once: true });
+if ('ontouchstart' in window) {
+  const reqFS = () => {
+    enterFullscreenLandscape();
+    document.removeEventListener('touchstart', reqFS);
+  };
+  document.addEventListener('touchstart', reqFS, { once: true });
+}
 
-// Основной цикл
+// ===== ЦИКЛ =====
 const clock = new THREE.Clock();
 
 function animate() {
@@ -194,11 +258,18 @@ function animate() {
   const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
   const right   = new THREE.Vector3( Math.cos(player.yaw), 0, -Math.sin(player.yaw));
 
+  // Ввод с клавиатуры
   const move = new THREE.Vector3();
-  if (keys['KeyW'] || mobileKeys.forward) move.add(forward);
-  if (keys['KeyS'] || mobileKeys.back)    move.sub(forward);
-  if (keys['KeyD'] || mobileKeys.right)   move.add(right);
-  if (keys['KeyA'] || mobileKeys.left)    move.sub(right);
+  if (keys['KeyW']) move.add(forward);
+  if (keys['KeyS']) move.sub(forward);
+  if (keys['KeyD']) move.add(right);
+  if (keys['KeyA']) move.sub(right);
+
+  // Ввод с джойстика (Y вверх = -1, значит вперёд = -joyVec.y)
+  if (joyVec.x !== 0 || joyVec.y !== 0) {
+    move.addScaledVector(right,  joyVec.x);
+    move.addScaledVector(forward, -joyVec.y);
+  }
 
   if (move.lengthSq() > 0) move.normalize().multiplyScalar(SPEED);
 
@@ -228,6 +299,16 @@ function animate() {
   camera.rotation.order = 'YXZ';
   camera.rotation.y = player.yaw;
   camera.rotation.x = player.pitch;
+
+  // Свет следует за игроком
+  playerLight.position.copy(player.pos);
+  const t = performance.now() * 0.001;
+  const hue = (Math.sin(t * 0.3) * 0.5 + 0.5) * 0.15 + 0.5;
+  const color = new THREE.Color().setHSL(hue, 0.8, 0.6);
+  playerLight.color.copy(color);
+  lightOrb.material.color.copy(color);
+  lightOrb.position.copy(player.pos);
+  lightOrb.position.y -= 0.3;
 
   renderer.render(scene, camera);
 }

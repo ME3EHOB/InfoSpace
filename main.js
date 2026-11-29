@@ -64,7 +64,7 @@ const player = {
 };
 const GRAVITY = 25, JUMP = 8, SPEED = 5;
 
-// Управление мышью
+// Управление мышью (зажать и вести)
 let dragging = false;
 renderer.domElement.addEventListener('mousedown', () => dragging = true);
 addEventListener('mouseup', () => dragging = false);
@@ -75,15 +75,12 @@ addEventListener('mousemove', e => {
   player.pitch = Math.max(-1.5, Math.min(1.5, player.pitch));
 });
 
-// Сенсорное управление (мобильные)
+// Сенсорный обзор (любая половина экрана)
 let touchLook = null;
-const touchMove = new THREE.Vector2(0, 0);
 renderer.domElement.addEventListener('touchstart', e => {
   for (const t of e.changedTouches) {
-    if (t.clientX > innerWidth * 0.5 && !touchLook) {
+    if (!touchLook) {
       touchLook = { id: t.identifier, x: t.clientX, y: t.clientY };
-    } else if (t.clientX <= innerWidth * 0.5) {
-      touchMove.set(t.clientX, t.clientY);
     }
   }
 }, { passive: true });
@@ -121,9 +118,9 @@ function makeMobileBtn(label, key, bottom, right) {
 if ('ontouchstart' in window) {
   makeMobileBtn('▲', 'forward', '90px', '20px');
   makeMobileBtn('▼', 'back',    '20px', '20px');
-  makeMobileBtn('◀', 'left',    '90px', '90px');
-  makeMobileBtn('▶', 'right',   '90px', '20px'); // переопределим ниже
-  makeMobileBtn('⤒', 'jump',    '20px', '90px');
+  makeMobileBtn('◀', 'left',    '20px', '90px');
+  makeMobileBtn('▶', 'right',   '20px', '160px');
+  makeMobileBtn('⤒', 'jump',    '90px', '90px');
 }
 
 // Клавиатура
@@ -144,8 +141,6 @@ function checkExit() {
     exitButton.material.emissive.setHex(0xff0000);
     setTimeout(() => exitButton.material.emissive.setHex(0x440000), 150);
     if (exitTaps >= 2) {
-      // «Закрыть сайт» — браузер не даст закрыть чужую вкладку,
-      // поэтому показываем заглушку и пытаемся закрыть
       document.body.innerHTML =
         '<div style="color:#fff;font:24px sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;background:#000;text-align:center;padding:20px">Спасибо за игру! Можете закрыть вкладку.</div>';
       window.close();
@@ -165,6 +160,30 @@ renderer.domElement.addEventListener('touchend', e => {
   if (e.changedTouches.length === 1 && !touchLook) checkExit();
 });
 
+// Полноэкранный режим
+const fullBtn = document.getElementById('fullscreenBtn');
+fullBtn.addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().then(() => {
+      screen.orientation?.lock?.('landscape').catch(() => {});
+    }).catch(() => {});
+  } else {
+    document.exitFullscreen?.();
+  }
+});
+
+// Однократный запрос полноэкрана при первом касании
+let fsRequested = false;
+const requestFS = () => {
+  if (fsRequested) return;
+  fsRequested = true;
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().catch(() => {});
+    screen.orientation?.lock?.('landscape').catch(() => {});
+  }
+};
+document.addEventListener('touchstart', requestFS, { once: true });
+
 // Основной цикл
 const clock = new THREE.Clock();
 
@@ -172,7 +191,6 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
 
-  // Направления движения (по горизонтали)
   const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
   const right   = new THREE.Vector3( Math.cos(player.yaw), 0, -Math.sin(player.yaw));
 
@@ -187,32 +205,25 @@ function animate() {
   player.vel.x = move.x;
   player.vel.z = move.z;
 
-  // Прыжок
   if ((keys['Space'] || mobileKeys.jump) && player.onGround) {
     player.vel.y = JUMP;
     player.onGround = false;
   }
 
-  // Гравитация
   player.vel.y -= GRAVITY * dt;
-
-  // Движение
   player.pos.addScaledVector(player.vel, dt);
 
-  // Коллизия с полом
   if (player.pos.y < player.eye) {
     player.pos.y = player.eye;
     player.vel.y = 0;
     player.onGround = true;
   }
 
-  // Ограничение стенами
   const lim = ROOM/2 - player.radius;
   player.pos.x = Math.max(-lim, Math.min(lim, player.pos.x));
   player.pos.z = Math.max(-lim, Math.min(lim, player.pos.z));
   player.pos.y = Math.min(WALL_H - player.radius, player.pos.y);
 
-  // Камера
   camera.position.copy(player.pos);
   camera.rotation.order = 'YXZ';
   camera.rotation.y = player.yaw;

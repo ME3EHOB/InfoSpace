@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Комната</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -13,6 +13,16 @@
     <button id="fullscreenBtn">⛶</button>
     <button id="exitBtn">Выйти</button>
   </div>
+
+  <!-- Мобильное управление -->
+  <div id="mobileControls">
+    <div id="joystickBase">
+      <div id="joystickKnob"></div>
+    </div>
+    <button id="btnJump" data-key="jump">⤒</button>
+    <div id="lookZone"></div>
+  </div>
+
   <script type="importmap">
   {
     "imports": {

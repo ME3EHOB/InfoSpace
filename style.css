@@ -28,3 +28,19 @@ body { overflow: hidden; font-family: sans-serif; background: #000; }
   font-size: 15px; cursor: pointer;
 }
 #exitBtn:active { background: #a93226; }
+
+#fullscreenBtn {
+  pointer-events: auto;
+  position: fixed; top: 12px; right: 12px;
+  width: 44px; height: 44px;
+  background: rgba(0,0,0,0.5); color: #fff;
+  border: 2px solid rgba(255,255,255,0.6);
+  border-radius: 8px; font-size: 20px; cursor: pointer;
+  z-index: 20;
+}
+
+@media (orientation: portrait) {
+  #hint::after {
+    content: " (поверните телефон горизонтально)";
+  }
+}

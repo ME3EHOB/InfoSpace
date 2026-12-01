@@ -10,9 +10,12 @@
 <body>
   <div id="hud">
     <div id="crosshair"></div>
-    <div id="hint">WASD — ходьба, мышь — обзор, Пробел — прыжок</div>
+    <div id="hint">WASD — ходьба, мышь — обзор, Пробел — прыжок, C — цвет факела</div>
+    <div id="score">Очки: 0</div>
+    <canvas id="minimap" width="120" height="120"></canvas>
     <button id="fullscreenBtn" title="Полный экран">⛶</button>
     <button id="exitBtn">Выйти</button>
+    <button id="colorBtn" title="Цвет факела">🎨</button>
   </div>
 
   <div id="mobileControls">
@@ -23,7 +26,6 @@
     <div id="lookZone"></div>
   </div>
 
-  <!-- Оверлей «поверните телефон» -->
   <div id="rotateOverlay">
     <div class="rotate-icon">⟳</div>
     <div class="rotate-text">Поверните телефон горизонтально</div>

@@ -1,100 +1,180 @@
 import * as THREE from 'three';
 
+/* ============================================================
+   СЦЕНА
+   ============================================================ */
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x050508);
+scene.background = new THREE.Color(0x020205);
+scene.fog = new THREE.Fog(0x020205, 8, 28);
 
-const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, 0.1, 1000);
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 200);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 
-// ===== ОСВЕЩЕНИЕ =====
-scene.add(new THREE.AmbientLight(0x101018, 0.3));
+/* ============================================================
+   ОСВЕЩЕНИЕ
+   ============================================================ */
+scene.add(new THREE.AmbientLight(0x0a0a12, 1.0));
 
-const playerLight = new THREE.PointLight(0x33ccff, 25, 18, 1.8);
-playerLight.position.set(0, 1.7, 5);
+// Факел игрока — тёплый жёлтый
+const playerLight = new THREE.PointLight(0xffb340, 40, 26, 1.6);
+playerLight.castShadow = true;
+playerLight.shadow.mapSize.set(1024, 1024);
+playerLight.shadow.bias = -0.001;
 scene.add(playerLight);
 
-const lightOrb = new THREE.Mesh(
-  new THREE.SphereGeometry(0.12, 16, 16),
-  new THREE.MeshBasicMaterial({ color: 0x33ccff })
-);
-scene.add(lightOrb);
+// Второй мягкий свет — только для «пятна» на земле
+const groundGlow = new THREE.PointLight(0xffc866, 10, 6, 2.0);
+scene.add(groundGlow);
 
-// ===== КОМНАТА =====
-const ROOM = 20, WALL_H = 4;
-const floor = new THREE.Mesh(
-  new THREE.PlaneGeometry(ROOM, ROOM),
-  new THREE.MeshStandardMaterial({ color: 0x444450, roughness: 0.9 })
-);
+/* ============================================================
+   КОМНАТА (20 x 10 x 20)
+   ============================================================ */
+const ROOM = 20;
+const WALL_H = 10;
+
+// Пол
+const floorMat = new THREE.MeshStandardMaterial({
+  color: 0x3a3a44,
+  roughness: 0.95,
+  metalness: 0.05
+});
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM, ROOM), floorMat);
 floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
 scene.add(floor);
 
+// Потолок
 const ceiling = new THREE.Mesh(
   new THREE.PlaneGeometry(ROOM, ROOM),
-  new THREE.MeshStandardMaterial({ color: 0x222228, side: THREE.DoubleSide })
+  new THREE.MeshStandardMaterial({ color: 0x16161e, side: THREE.DoubleSide, roughness: 1 })
 );
 ceiling.rotation.x = Math.PI / 2;
 ceiling.position.y = WALL_H;
 scene.add(ceiling);
 
-const wallMat = new THREE.MeshStandardMaterial({ color: 0x555566, side: THREE.DoubleSide, roughness: 0.8 });
-function makeWall(w, h, pos, rotY) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallMat);
-  m.position.copy(pos);
-  m.rotation.y = rotY;
-  scene.add(m);
-}
-makeWall(ROOM, WALL_H, new THREE.Vector3(0, WALL_H/2, -ROOM/2), 0);
-makeWall(ROOM, WALL_H, new THREE.Vector3(0, WALL_H/2,  ROOM/2), Math.PI);
-makeWall(ROOM, WALL_H, new THREE.Vector3(-ROOM/2, WALL_H/2, 0), Math.PI/2);
-makeWall(ROOM, WALL_H, new THREE.Vector3( ROOM/2, WALL_H/2, 0), -Math.PI/2);
-
-const exitButton = new THREE.Mesh(
-  new THREE.BoxGeometry(1.2, 1.2, 0.1),
-  new THREE.MeshStandardMaterial({ color: 0xff3333, emissive: 0x660000 })
-);
-exitButton.position.set(0, 1.6, -ROOM/2 + 0.06);
-scene.add(exitButton);
-
-// ===== ИГРОК =====
-const player = {
-  pos: new THREE.Vector3(0, 1.7, 5),
-  vel: new THREE.Vector3(),
-  yaw: 0, pitch: 0,
-  onGround: true,
-  radius: 0.4,
-  eye: 1.7
-};
-const GRAVITY = 25, JUMP = 8, SPEED = 5;
-
-// ===== МЫШЬ (ПК) =====
-let dragging = false;
-renderer.domElement.addEventListener('mousedown', () => dragging = true);
-addEventListener('mouseup', () => dragging = false);
-addEventListener('mousemove', e => {
-  if (!dragging) return;
-  player.yaw   -= e.movementX * 0.002;
-  player.pitch -= e.movementY * 0.002;
-  player.pitch = Math.max(-1.5, Math.min(1.5, player.pitch));
+// Стены
+const wallMat = new THREE.MeshStandardMaterial({
+  color: 0x4a4a58,
+  roughness: 0.9,
+  side: THREE.DoubleSide
 });
 
-// ===== ТАЧ-ОБЗОР (правая зона) =====
+function makeWall(w, h, x, y, z, rotY) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallMat);
+  m.position.set(x, y, z);
+  m.rotation.y = rotY;
+  m.receiveShadow = true;
+  scene.add(m);
+}
+makeWall(ROOM, WALL_H, 0, WALL_H / 2, -ROOM / 2, 0);
+makeWall(ROOM, WALL_H, 0, WALL_H / 2,  ROOM / 2, Math.PI);
+makeWall(ROOM, WALL_H, -ROOM / 2, WALL_H / 2, 0, Math.PI / 2);
+makeWall(ROOM, WALL_H,  ROOM / 2, WALL_H / 2, 0, -Math.PI / 2);
+
+/* ============================================================
+   КНОПКА ВЫХОДА НА СТЕНЕ
+   ============================================================ */
+const exitButton = new THREE.Mesh(
+  new THREE.BoxGeometry(1.2, 1.2, 0.12),
+  new THREE.MeshStandardMaterial({ color: 0xff3333, emissive: 0x660000, emissiveIntensity: 1 })
+);
+exitButton.position.set(0, 1.6, -ROOM / 2 + 0.07);
+exitButton.castShadow = true;
+scene.add(exitButton);
+
+/* ============================================================
+   ПЛАТФОРМЫ-КУБЫ (лестница до потолка)
+   ============================================================ */
+const platforms = []; // AABB для коллизий
+
+function addBox(x, y, z, w, h, d, color = 0x6a7a8a) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const mat = new THREE.MeshStandardMaterial({
+    color,
+    roughness: 0.7,
+    metalness: 0.15,
+    emissive: 0x111820,
+    emissiveIntensity: 0.4
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+
+  platforms.push({
+    min: new THREE.Vector3(x - w / 2, y - h / 2, z - d / 2),
+    max: new THREE.Vector3(x + w / 2, y + h / 2, z + d / 2)
+  });
+  return mesh;
+}
+
+// Винтовая лестница по кубам
+const stepColors = [0x7a8aa0, 0x6a90a8, 0x5a9cb8, 0x4aa8c8, 0x3ab4d8, 0x2ac0e8, 0x1acce8, 0x0ad8e8];
+addBox(-4, 0.6, 4, 2.4, 1.2, 2.4, stepColors[0]);
+addBox(-1.5, 1.8, 5, 2.2, 1.2, 2.2, stepColors[1]);
+addBox(1.5, 3.0, 4, 2.2, 1.2, 2.2, stepColors[2]);
+addBox(4, 4.2, 2, 2.2, 1.2, 2.2, stepColors[3]);
+addBox(4.5, 5.4, -1.5, 2.2, 1.2, 2.2, stepColors[4]);
+addBox(2.5, 6.6, -4, 2.2, 1.2, 2.2, stepColors[5]);
+addBox(-1, 7.8, -4.5, 2.2, 1.2, 2.2, stepColors[6]);
+addBox(-4.5, 9.0, -2, 2.4, 1.2, 2.4, stepColors[7]);
+
+/* ============================================================
+   ИГРОК
+   ============================================================ */
+const PLAYER = {
+  pos: new THREE.Vector3(0, 1.7, 6),
+  vel: new THREE.Vector3(),
+  yaw: 0,
+  pitch: 0,
+  onGround: true,
+  radius: 0.4,
+  eye: 1.7,
+  height: 1.7
+};
+
+const GRAVITY = 28;
+const JUMP = 9;
+const SPEED = 5.5;
+
+/* ============================================================
+   УПРАВЛЕНИЕ — МЫШЬ
+   ============================================================ */
+let dragging = false;
+renderer.domElement.addEventListener('mousedown', () => dragging = true);
+window.addEventListener('mouseup', () => dragging = false);
+window.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  PLAYER.yaw   -= e.movementX * 0.002;
+  PLAYER.pitch -= e.movementY * 0.002;
+  PLAYER.pitch = Math.max(-1.5, Math.min(1.5, PLAYER.pitch));
+});
+
+/* ============================================================
+   УПРАВЛЕНИЕ — ТАЧ (обзор справа)
+   ============================================================ */
 const lookZone = document.getElementById('lookZone');
 let lookTouch = null;
 
-function applyLookDelta(dx, dy) {
-  player.yaw   -= dx * 0.005;
-  player.pitch -= dy * 0.005;
-  player.pitch = Math.max(-1.5, Math.min(1.5, player.pitch));
+function applyLook(dx, dy) {
+  PLAYER.yaw   -= dx * 0.005;
+  PLAYER.pitch -= dy * 0.005;
+  PLAYER.pitch = Math.max(-1.5, Math.min(1.5, PLAYER.pitch));
 }
 
 lookZone.addEventListener('touchstart', e => {
   for (const t of e.changedTouches) {
-    if (lookTouch === null) {
-      lookTouch = { id: t.identifier, x: t.clientX, y: t.clientY };
-    }
+    if (!lookTouch) lookTouch = { id: t.identifier, x: t.clientX, y: t.clientY };
   }
   e.preventDefault();
 }, { passive: false });
@@ -102,7 +182,7 @@ lookZone.addEventListener('touchstart', e => {
 lookZone.addEventListener('touchmove', e => {
   for (const t of e.changedTouches) {
     if (lookTouch && t.identifier === lookTouch.id) {
-      applyLookDelta(t.clientX - lookTouch.x, t.clientY - lookTouch.y);
+      applyLook(t.clientX - lookTouch.x, t.clientY - lookTouch.y);
       lookTouch.x = t.clientX;
       lookTouch.y = t.clientY;
     }
@@ -119,26 +199,28 @@ lookZone.addEventListener('touchend', e => {
 
 lookZone.addEventListener('touchcancel', () => { lookTouch = null; });
 
-// ===== ДЖОЙСТИК =====
+/* ============================================================
+   ДЖОЙСТИК
+   ============================================================ */
 const joyBase = document.getElementById('joystickBase');
 const joyKnob = document.getElementById('joystickKnob');
-const joyMaxDist = 50; // максимум смещения кнопки от центра
-const joyVec = { x: 0, y: 0 }; // -1..1
-let joyTouchId = null;
+const JOY_MAX = 50;
+const joyVec = { x: 0, y: 0 };
+let joyId = null;
 
 function joyStart(e) {
+  if (joyId !== null) return;
   const t = e.changedTouches[0];
-  if (joyTouchId !== null) return;
-  joyTouchId = t.identifier;
-  joyMove(e);
+  joyId = t.identifier;
+  joyUpdate(e);
   e.preventDefault();
 }
 
-function joyMove(e) {
-  if (joyTouchId === null) return;
+function joyUpdate(e) {
+  if (joyId === null) return;
   let touch = null;
   for (const t of e.changedTouches) {
-    if (t.identifier === joyTouchId) { touch = t; break; }
+    if (t.identifier === joyId) { touch = t; break; }
   }
   if (!touch) return;
 
@@ -149,23 +231,21 @@ function joyMove(e) {
   let dx = touch.clientX - cx;
   let dy = touch.clientY - cy;
   const dist = Math.hypot(dx, dy);
-  if (dist > joyMaxDist) {
-    dx = (dx / dist) * joyMaxDist;
-    dy = (dy / dist) * joyMaxDist;
+  if (dist > JOY_MAX) {
+    dx = (dx / dist) * JOY_MAX;
+    dy = (dy / dist) * JOY_MAX;
   }
   joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-
-  joyVec.x = dx / joyMaxDist;   // вправо +, влево -
-  joyVec.y = dy / joyMaxDist;   // вниз +, вверх -
-
+  joyVec.x = dx / JOY_MAX;
+  joyVec.y = dy / JOY_MAX;
   e.preventDefault();
 }
 
 function joyEnd(e) {
-  if (joyTouchId === null) return;
+  if (joyId === null) return;
   for (const t of e.changedTouches) {
-    if (t.identifier === joyTouchId) {
-      joyTouchId = null;
+    if (t.identifier === joyId) {
+      joyId = null;
       joyVec.x = 0;
       joyVec.y = 0;
       joyKnob.style.transform = 'translate(0, 0)';
@@ -174,23 +254,29 @@ function joyEnd(e) {
 }
 
 joyBase.addEventListener('touchstart', joyStart, { passive: false });
-joyBase.addEventListener('touchmove',  joyMove,  { passive: false });
+joyBase.addEventListener('touchmove',  joyUpdate, { passive: false });
 joyBase.addEventListener('touchend',   joyEnd,   { passive: false });
 joyBase.addEventListener('touchcancel',joyEnd,   { passive: false });
 
-// ===== ПРЫЖОК =====
+/* ============================================================
+   ПРЫЖОК
+   ============================================================ */
 const mobileKeys = { jump: false };
 const jumpBtn = document.getElementById('btnJump');
 jumpBtn.addEventListener('touchstart', e => { e.preventDefault(); mobileKeys.jump = true; }, { passive: false });
 jumpBtn.addEventListener('touchend',   e => { e.preventDefault(); mobileKeys.jump = false; }, { passive: false });
 jumpBtn.addEventListener('touchcancel',e => { e.preventDefault(); mobileKeys.jump = false; }, { passive: false });
 
-// ===== КЛАВИАТУРА =====
+/* ============================================================
+   КЛАВИАТУРА
+   ============================================================ */
 const keys = {};
-addEventListener('keydown', e => keys[e.code] = true);
-addEventListener('keyup',   e => keys[e.code] = false);
+window.addEventListener('keydown', e => keys[e.code] = true);
+window.addEventListener('keyup',   e => keys[e.code] = false);
 
-// ===== КНОПКА ВЫХОДА В 3D =====
+/* ============================================================
+   КНОПКА ВЫХОДА В 3D
+   ============================================================ */
 const raycaster = new THREE.Raycaster();
 const centerVec = new THREE.Vector2(0, 0);
 let exitTaps = 0;
@@ -201,24 +287,27 @@ function checkExit() {
   if (hits.length > 0 && hits[0].distance < 4) {
     exitTaps++;
     exitButton.material.emissive.setHex(0xff0000);
-    setTimeout(() => exitButton.material.emissive.setHex(0x660000), 150);
-    if (exitTaps >= 2) {
-      document.body.innerHTML =
-        '<div style="color:#fff;font:24px sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;background:#000;text-align:center;padding:20px">Спасибо за игру! Можете закрыть вкладку.</div>';
-      window.close();
-    }
+    exitButton.material.emissiveIntensity = 3;
+    setTimeout(() => {
+      exitButton.material.emissive.setHex(0x660000);
+      exitButton.material.emissiveIntensity = 1;
+    }, 150);
+    if (exitTaps >= 2) showExit();
   }
 }
 
-document.getElementById('exitBtn').addEventListener('click', () => {
-  document.body.innerHTML =
-    '<div style="color:#fff;font:24px sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;background:#000;text-align:center;padding:20px">Спасибо за игру! Можете закрыть вкладку.</div>';
-  window.close();
-});
-
+document.getElementById('exitBtn').addEventListener('click', showExit);
 renderer.domElement.addEventListener('click', checkExit);
 
-// ===== ПОЛНОЭКРАН + ГОРИЗОНТАЛЬНАЯ ОРИЕНТАЦИЯ =====
+function showExit() {
+  document.body.innerHTML =
+    '<div style="color:#fff;font:24px system-ui;display:flex;align-items:center;justify-content:center;height:100vh;background:#000;text-align:center;padding:20px">Спасибо за игру! Можете закрыть вкладку.</div>';
+  window.close();
+}
+
+/* ============================================================
+   ПОЛНОЭКРАН + ГОРИЗОНТАЛЬНАЯ ОРИЕНТАЦИЯ
+   ============================================================ */
 const fullBtn = document.getElementById('fullscreenBtn');
 
 async function enterFullscreenLandscape() {
@@ -229,17 +318,15 @@ async function enterFullscreenLandscape() {
     if (screen.orientation?.lock) {
       await screen.orientation.lock('landscape').catch(() => {});
     }
-  } catch (e) { /* не поддерживается */ }
+  } catch (_) { /* не поддерживается */ }
 }
 
 fullBtn.addEventListener('click', async () => {
-  if (!document.fullscreenElement) {
-    await enterFullscreenLandscape();
-  } else {
-    document.exitFullscreen?.();
-  }
+  if (!document.fullscreenElement) await enterFullscreenLandscape();
+  else document.exitFullscreen?.();
 });
 
+// Запрос fullscreen при первом касании на мобильных
 if ('ontouchstart' in window) {
   const reqFS = () => {
     enterFullscreenLandscape();
@@ -248,74 +335,162 @@ if ('ontouchstart' in window) {
   document.addEventListener('touchstart', reqFS, { once: true });
 }
 
-// ===== ЦИКЛ =====
+/* ============================================================
+   ФИЗИКА — AABB КОЛЛИЗИИ
+   ============================================================ */
+function resolveCollisions(pos, prevY) {
+  const r = PLAYER.radius;
+  const h = PLAYER.height;
+
+  // Стены комнаты
+  const lim = ROOM / 2 - r;
+  pos.x = Math.max(-lim, Math.min(lim, pos.x));
+  pos.z = Math.max(-lim, Math.min(lim, pos.z));
+
+  // Потолок
+  const topLimit = WALL_H - h + 0.5;
+  if (pos.y > topLimit) {
+    pos.y = topLimit;
+    PLAYER.vel.y = Math.min(0, PLAYER.vel.y);
+  }
+
+  // Пол
+  if (pos.y < PLAYER.eye) {
+    pos.y = PLAYER.eye;
+    PLAYER.vel.y = 0;
+    PLAYER.onGround = true;
+  }
+
+  // Кубы (AABB)
+  PLAYER.onGround = pos.y <= PLAYER.eye + 0.001 || PLAYER.onGround;
+
+  for (const box of platforms) {
+    const pMinY = pos.y - PLAYER.eye + 0.1;
+    const pMaxY = pos.y + 0.1;
+
+    const overlapX = pos.x + r > box.min.x && pos.x - r < box.max.x;
+    const overlapZ = pos.z + r > box.min.z && pos.z - r < box.max.z;
+    if (!overlapX || !overlapZ) continue;
+
+    // Приземление сверху
+    if (PLAYER.vel.y <= 0 &&
+        prevY - PLAYER.eye >= box.max.y - 0.05 &&
+        pos.y - PLAYER.eye < box.max.y) {
+      pos.y = box.max.y + PLAYER.eye;
+      PLAYER.vel.y = 0;
+      PLAYER.onGround = true;
+      continue;
+    }
+
+    // Столкновение сбоку — отталкиваем
+    if (pMaxY > box.min.y + 0.2 && pMinY < box.max.y - 0.05) {
+      const dxL = Math.abs(pos.x - r - box.max.x);
+      const dxR = Math.abs(pos.x + r - box.min.x);
+      const dzL = Math.abs(pos.z - r - box.max.z);
+      const dzR = Math.abs(pos.z + r - box.min.z);
+      const m = Math.min(dxL, dxR, dzL, dzR);
+      if (m === dxL) pos.x = box.max.x + r;
+      else if (m === dxR) pos.x = box.min.x - r;
+      else if (m === dzL) pos.z = box.max.z + r;
+      else if (m === dzR) pos.z = box.min.z - r;
+    }
+  }
+}
+
+/* ============================================================
+   ЦИКЛ
+   ============================================================ */
 const clock = new THREE.Clock();
+const tmpForward = new THREE.Vector3();
+const tmpRight = new THREE.Vector3();
+const tmpMove = new THREE.Vector3();
 
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
 
-  const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-  const right   = new THREE.Vector3( Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+  // Направления по горизонтали
+  tmpForward.set(-Math.sin(PLAYER.yaw), 0, -Math.cos(PLAYER.yaw));
+  tmpRight.set(Math.cos(PLAYER.yaw), 0, -Math.sin(PLAYER.yaw));
 
-  // Ввод с клавиатуры
-  const move = new THREE.Vector3();
-  if (keys['KeyW']) move.add(forward);
-  if (keys['KeyS']) move.sub(forward);
-  if (keys['KeyD']) move.add(right);
-  if (keys['KeyA']) move.sub(right);
+  tmpMove.set(0, 0, 0);
 
-  // Ввод с джойстика (Y вверх = -1, значит вперёд = -joyVec.y)
+  // Клавиатура
+  if (keys['KeyW']) tmpMove.add(tmpForward);
+  if (keys['KeyS']) tmpMove.sub(tmpForward);
+  if (keys['KeyD']) tmpMove.add(tmpRight);
+  if (keys['KeyA']) tmpMove.sub(tmpRight);
+
+  // Джойстик
   if (joyVec.x !== 0 || joyVec.y !== 0) {
-    move.addScaledVector(right,  joyVec.x);
-    move.addScaledVector(forward, -joyVec.y);
+    tmpMove.addScaledVector(tmpRight, joyVec.x);
+    tmpMove.addScaledVector(tmpForward, -joyVec.y);
   }
 
-  if (move.lengthSq() > 0) move.normalize().multiplyScalar(SPEED);
+  if (tmpMove.lengthSq() > 0) tmpMove.normalize().multiplyScalar(SPEED);
 
-  player.vel.x = move.x;
-  player.vel.z = move.z;
+  PLAYER.vel.x = tmpMove.x;
+  PLAYER.vel.z = tmpMove.z;
 
-  if ((keys['Space'] || mobileKeys.jump) && player.onGround) {
-    player.vel.y = JUMP;
-    player.onGround = false;
+  // Прыжок
+  if ((keys['Space'] || mobileKeys.jump) && PLAYER.onGround) {
+    PLAYER.vel.y = JUMP;
+    PLAYER.onGround = false;
   }
 
-  player.vel.y -= GRAVITY * dt;
-  player.pos.addScaledVector(player.vel, dt);
+  // Гравитация
+  PLAYER.vel.y -= GRAVITY * dt;
 
-  if (player.pos.y < player.eye) {
-    player.pos.y = player.eye;
-    player.vel.y = 0;
-    player.onGround = true;
+  // Движение
+  const prevY = PLAYER.pos.y;
+  PLAYER.pos.x += PLAYER.vel.x * dt;
+  PLAYER.pos.y += PLAYER.vel.y * dt;
+  PLAYER.pos.z += PLAYER.vel.z * dt;
+
+  // Коллизии
+  PLAYER.onGround = false;
+  resolveCollisions(PLAYER.pos, prevY);
+
+  // Если стоим на земле — фиксируем
+  if (PLAYER.pos.y <= PLAYER.eye + 0.001) {
+    PLAYER.onGround = true;
   }
 
-  const lim = ROOM/2 - player.radius;
-  player.pos.x = Math.max(-lim, Math.min(lim, player.pos.x));
-  player.pos.z = Math.max(-lim, Math.min(lim, player.pos.z));
-  player.pos.y = Math.min(WALL_H - player.radius, player.pos.y);
-
-  camera.position.copy(player.pos);
+  // Камера
+  camera.position.copy(PLAYER.pos);
   camera.rotation.order = 'YXZ';
-  camera.rotation.y = player.yaw;
-  camera.rotation.x = player.pitch;
+  camera.rotation.y = PLAYER.yaw;
+  camera.rotation.x = PLAYER.pitch;
 
-  // Свет следует за игроком
-  playerLight.position.copy(player.pos);
+  // Факел следует за игроком + лёгкое мерцание
   const t = performance.now() * 0.001;
-  const hue = (Math.sin(t * 0.3) * 0.5 + 0.5) * 0.15 + 0.5;
-  const color = new THREE.Color().setHSL(hue, 0.8, 0.6);
-  playerLight.color.copy(color);
-  lightOrb.material.color.copy(color);
-  lightOrb.position.copy(player.pos);
-  lightOrb.position.y -= 0.3;
+  const flicker = 0.92 + Math.sin(t * 12) * 0.05 + Math.sin(t * 7.3) * 0.03;
+  playerLight.position.copy(PLAYER.pos);
+  playerLight.position.y += 0.3;
+  playerLight.intensity = 40 * flicker;
+
+  groundGlow.position.set(PLAYER.pos.x, 0.4, PLAYER.pos.z);
+  groundGlow.intensity = 10 * flicker;
 
   renderer.render(scene, camera);
 }
 animate();
 
-addEventListener('resize', () => {
+/* ============================================================
+   RESIZE
+   ============================================================ */
+window.addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+});
+
+// Для iOS: ещё раз при смене ориентации
+window.addEventListener('orientationchange', () => {
+  setTimeout(() => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  }, 200);
 });

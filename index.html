@@ -3,24 +3,30 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Комната</title>
+  <meta name="theme-color" content="#000000">
+  <title>Комната с факелом</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="hud">
     <div id="crosshair"></div>
     <div id="hint">WASD — ходьба, мышь — обзор, Пробел — прыжок</div>
-    <button id="fullscreenBtn">⛶</button>
+    <button id="fullscreenBtn" title="Полный экран">⛶</button>
     <button id="exitBtn">Выйти</button>
   </div>
 
-  <!-- Мобильное управление -->
   <div id="mobileControls">
     <div id="joystickBase">
       <div id="joystickKnob"></div>
     </div>
-    <button id="btnJump" data-key="jump">⤒</button>
+    <button id="btnJump" aria-label="Прыжок">⤒</button>
     <div id="lookZone"></div>
+  </div>
+
+  <!-- Оверлей «поверните телефон» -->
+  <div id="rotateOverlay">
+    <div class="rotate-icon">⟳</div>
+    <div class="rotate-text">Поверните телефон горизонтально</div>
   </div>
 
   <script type="importmap">

@@ -13,9 +13,7 @@ html, body {
 canvas { display: block; }
 .hidden { display: none !important; }
 
-/* ============================================================
-   ГЛАВНОЕ МЕНЮ
-   ============================================================ */
+/* ===== МЕНЮ ===== */
 #menu {
   position: fixed; inset: 0;
   display: flex;
@@ -106,9 +104,7 @@ canvas { display: block; }
   letter-spacing: 0.5px;
 }
 
-/* ============================================================
-   ИГРА — HUD
-   ============================================================ */
+/* ===== HUD ===== */
 #crosshair {
   position: fixed; top: 50%; left: 50%;
   width: 8px; height: 8px;
@@ -170,9 +166,7 @@ canvas { display: block; }
   backdrop-filter: blur(6px);
 }
 
-/* ============================================================
-   ПОДСКАЗКА ВЗАИМОДЕЙСТВИЯ
-   ============================================================ */
+/* ===== ПОДСКАЗКА ===== */
 #interactHint {
   position: fixed;
   top: 50%; right: 20px;
@@ -209,7 +203,6 @@ canvas { display: block; }
   to   { opacity: 1; transform: translateY(-50%) translateX(0); }
 }
 
-/* Мобильная кнопка взаимодействия */
 #interactBtn {
   position: fixed;
   right: 20px; bottom: 120px;
@@ -236,9 +229,7 @@ canvas { display: block; }
 
 #interactBtn:active { background: rgba(100, 200, 255, 0.6); }
 
-/* ============================================================
-   МОБИЛЬНОЕ УПРАВЛЕНИЕ
-   ============================================================ */
+/* ===== МОБИЛЬНОЕ УПРАВЛЕНИЕ ===== */
 #mobileControls { display: none; }
 
 @media (pointer: coarse) {
@@ -308,9 +299,6 @@ canvas { display: block; }
   #interactHint { display: none; }
 }
 
-/* ============================================================
-   ОВЕРЛЕЙ ПОВОРОТА
-   ============================================================ */
 #rotateOverlay {
   display: none;
   position: fixed; inset: 0;

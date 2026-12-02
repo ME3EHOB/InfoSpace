@@ -8,7 +8,6 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- ===== ГЛАВНОЕ МЕНЮ ===== -->
   <div id="menu">
     <div class="menu-stars"></div>
     <div class="menu-content">
@@ -19,32 +18,27 @@
     </div>
   </div>
 
-  <!-- ===== ИГРА ===== -->
   <div id="game" class="hidden">
     <div id="crosshair"></div>
 
-    <!-- HUD -->
     <div id="hud">
       <div id="objective">Исследуйте космический корабль</div>
       <button id="exitBtn">Выйти в меню</button>
       <button id="fullscreenBtn" title="Полный экран">⛶</button>
     </div>
 
-    <!-- Подсказка взаимодействия (ПК: E / Телефон: кнопка) -->
     <div id="interactHint" class="hidden">
       <span id="interactText">Взаимодействовать</span>
       <span id="interactKey">E</span>
     </div>
     <button id="interactBtn" class="hidden">У</button>
 
-    <!-- Мобильное управление -->
     <div id="mobileControls" class="hidden">
       <div id="joystickBase"><div id="joystickKnob"></div></div>
       <button id="btnJump" aria-label="Прыжок">⤒</button>
       <div id="lookZone"></div>
     </div>
 
-    <!-- Оверлей поворота -->
     <div id="rotateOverlay">
       <div class="rotate-icon">⟳</div>
       <div class="rotate-text">Поверните телефон горизонтально</div>

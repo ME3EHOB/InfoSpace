@@ -16,14 +16,10 @@ canvas { display: block; }
 /* ===== МЕНЮ ===== */
 #menu {
   position: fixed; inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: flex; align-items: center; justify-content: center;
   background: radial-gradient(ellipse at 50% 40%, #1a1a3a 0%, #0a0a12 60%, #000 100%);
-  z-index: 1000;
-  overflow: hidden;
+  z-index: 1000; overflow: hidden;
 }
-
 .menu-stars {
   position: absolute; inset: 0;
   background-image:
@@ -35,297 +31,179 @@ canvas { display: block; }
     radial-gradient(1.5px 1.5px at 10% 60%, #ffd, transparent),
     radial-gradient(1px 1px at 70% 10%, #fff, transparent),
     radial-gradient(1px 1px at 30% 50%, #fff, transparent);
-  background-size: 100% 100%;
   animation: twinkle 4s ease-in-out infinite alternate;
 }
-
-@keyframes twinkle {
-  0% { opacity: 0.6; }
-  100% { opacity: 1; }
-}
-
-.menu-content {
-  position: relative;
-  text-align: center;
-  z-index: 1;
-  padding: 20px;
-}
-
+@keyframes twinkle { 0% { opacity: 0.6; } 100% { opacity: 1; } }
+.menu-content { position: relative; text-align: center; z-index: 1; padding: 20px; }
 .menu-title {
   font-size: clamp(48px, 10vw, 96px);
-  font-weight: 800;
-  letter-spacing: 4px;
+  font-weight: 800; letter-spacing: 4px;
   background: linear-gradient(135deg, #66d9ff, #aa66ff, #ff66cc);
-  -webkit-background-clip: text;
-  background-clip: text;
+  -webkit-background-clip: text; background-clip: text;
   -webkit-text-fill-color: transparent;
   text-shadow: 0 0 60px rgba(100, 180, 255, 0.3);
   margin-bottom: 8px;
   animation: glow 3s ease-in-out infinite alternate;
 }
-
-@keyframes glow {
-  0% { filter: brightness(1); }
-  100% { filter: brightness(1.3); }
-}
-
+@keyframes glow { 0% { filter: brightness(1); } 100% { filter: brightness(1.3); } }
 .menu-subtitle {
   font-size: clamp(14px, 2.5vw, 20px);
-  color: #aab;
-  margin-bottom: 48px;
-  letter-spacing: 1px;
+  color: #aab; margin-bottom: 48px; letter-spacing: 1px;
 }
-
 #playBtn {
-  font-size: clamp(20px, 3vw, 26px);
-  font-weight: 700;
-  letter-spacing: 2px;
-  padding: 18px 64px;
-  border: 2px solid #66d9ff;
-  border-radius: 12px;
-  background: rgba(100, 200, 255, 0.1);
-  color: #fff;
-  cursor: pointer;
-  transition: all 0.2s ease;
+  font-size: clamp(20px, 3vw, 26px); font-weight: 700; letter-spacing: 2px;
+  padding: 18px 64px; border: 2px solid #66d9ff; border-radius: 12px;
+  background: rgba(100, 200, 255, 0.1); color: #fff;
+  cursor: pointer; transition: all 0.2s ease;
   backdrop-filter: blur(8px);
   box-shadow: 0 0 30px rgba(100, 200, 255, 0.2);
 }
-
 #playBtn:hover, #playBtn:active {
   background: rgba(100, 200, 255, 0.3);
   box-shadow: 0 0 50px rgba(100, 200, 255, 0.5);
   transform: scale(1.05);
 }
-
-.menu-hint {
-  margin-top: 40px;
-  font-size: 13px;
-  color: #667;
-  letter-spacing: 0.5px;
-}
+.menu-hint { margin-top: 40px; font-size: 13px; color: #667; letter-spacing: 0.5px; }
 
 /* ===== HUD ===== */
 #crosshair {
   position: fixed; top: 50%; left: 50%;
-  width: 8px; height: 8px;
-  margin: -4px 0 0 -4px;
+  width: 8px; height: 8px; margin: -4px 0 0 -4px;
   background: rgba(255, 255, 255, 0.85);
   border-radius: 50%;
   box-shadow: 0 0 8px rgba(100, 200, 255, 0.8);
-  z-index: 6;
-  pointer-events: none;
+  z-index: 6; pointer-events: none;
 }
-
-#hud {
-  position: fixed; inset: 0;
-  pointer-events: none;
-  z-index: 5;
-}
-
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
 #objective {
-  position: absolute;
-  top: 12px; left: 50%;
-  transform: translateX(-50%);
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
   background: rgba(0, 20, 40, 0.6);
   border: 1px solid rgba(100, 200, 255, 0.3);
-  padding: 8px 20px;
-  border-radius: 8px;
-  font-size: 14px;
-  letter-spacing: 0.5px;
-  backdrop-filter: blur(8px);
-  white-space: nowrap;
+  padding: 8px 20px; border-radius: 8px;
+  font-size: 14px; letter-spacing: 0.5px;
+  backdrop-filter: blur(8px); white-space: nowrap;
 }
-
 #exitBtn {
-  pointer-events: auto;
-  position: absolute;
-  top: 12px; left: 12px;
-  background: rgba(180, 50, 50, 0.8);
-  color: #fff;
+  pointer-events: auto; position: absolute; top: 12px; left: 12px;
+  background: rgba(180, 50, 50, 0.8); color: #fff;
   border: 1px solid rgba(255, 100, 100, 0.5);
-  padding: 10px 18px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
+  padding: 10px 18px; border-radius: 8px;
+  font-size: 14px; font-weight: 600; cursor: pointer;
   backdrop-filter: blur(6px);
 }
 #exitBtn:active { background: rgba(220, 60, 60, 0.95); }
-
 #fullscreenBtn {
-  pointer-events: auto;
-  position: absolute;
-  top: 12px; right: 12px;
+  pointer-events: auto; position: absolute; top: 12px; right: 12px;
   width: 44px; height: 44px;
-  background: rgba(0, 20, 40, 0.6);
-  color: #fff;
+  background: rgba(0, 20, 40, 0.6); color: #fff;
   border: 1px solid rgba(100, 200, 255, 0.3);
-  border-radius: 8px;
-  font-size: 20px;
-  cursor: pointer;
+  border-radius: 8px; font-size: 20px; cursor: pointer;
   backdrop-filter: blur(6px);
 }
 
 /* ===== ПОДСКАЗКА ===== */
 #interactHint {
-  position: fixed;
-  top: 50%; right: 20px;
-  transform: translateY(-50%);
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  position: fixed; top: 50%; right: 20px; transform: translateY(-50%);
+  display: flex; align-items: center; gap: 10px;
   background: rgba(0, 20, 40, 0.7);
   border: 1px solid rgba(100, 200, 255, 0.4);
-  padding: 10px 16px;
-  border-radius: 10px;
-  font-size: 14px;
-  backdrop-filter: blur(8px);
-  z-index: 8;
-  pointer-events: none;
+  padding: 10px 16px; border-radius: 10px;
+  font-size: 14px; backdrop-filter: blur(8px);
+  z-index: 8; pointer-events: none;
   animation: fadeIn 0.15s ease;
 }
-
 #interactKey {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 30px;
-  height: 30px;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 30px; height: 30px;
   background: rgba(100, 200, 255, 0.2);
   border: 1.5px solid rgba(100, 200, 255, 0.7);
-  border-radius: 6px;
-  font-weight: 700;
-  font-size: 14px;
+  border-radius: 6px; font-weight: 700; font-size: 14px;
 }
-
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(-50%) translateX(10px); }
   to   { opacity: 1; transform: translateY(-50%) translateX(0); }
 }
-
 #interactBtn {
-  position: fixed;
-  right: 20px; bottom: 120px;
-  width: 72px; height: 72px;
-  border-radius: 50%;
+  position: fixed; right: 20px; bottom: 120px;
+  width: 72px; height: 72px; border-radius: 50%;
   background: rgba(100, 200, 255, 0.25);
   border: 2px solid rgba(100, 200, 255, 0.8);
-  color: #fff;
-  font-size: 24px;
-  font-weight: 700;
-  pointer-events: auto;
-  touch-action: none;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  backdrop-filter: blur(6px);
-  z-index: 25;
+  color: #fff; font-size: 24px; font-weight: 700;
+  pointer-events: auto; touch-action: none;
+  user-select: none; -webkit-tap-highlight-color: transparent;
+  backdrop-filter: blur(6px); z-index: 25;
   animation: pulse 1.5s ease-in-out infinite;
 }
-
 @keyframes pulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(100, 200, 255, 0.4); }
   50%      { box-shadow: 0 0 0 12px rgba(100, 200, 255, 0); }
 }
-
 #interactBtn:active { background: rgba(100, 200, 255, 0.6); }
 
 /* ===== МОБИЛЬНОЕ УПРАВЛЕНИЕ ===== */
 #mobileControls { display: none; }
-
 @media (pointer: coarse) {
   #mobileControls {
-    display: block;
-    position: fixed; inset: 0;
-    pointer-events: none;
-    z-index: 20;
+    display: block; position: fixed; inset: 0;
+    pointer-events: none; z-index: 20;
   }
-
   #joystickBase {
     position: fixed;
     left: max(24px, env(safe-area-inset-left, 24px));
     bottom: max(24px, env(safe-area-inset-bottom, 24px));
-    width: 140px; height: 140px;
-    border-radius: 50%;
+    width: 140px; height: 140px; border-radius: 50%;
     background: rgba(255, 255, 255, 0.08);
     border: 2px solid rgba(100, 200, 255, 0.4);
-    pointer-events: auto;
-    touch-action: none;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
+    pointer-events: auto; touch-action: none;
+    user-select: none; -webkit-tap-highlight-color: transparent;
     backdrop-filter: blur(4px);
   }
-
   #joystickKnob {
-    position: absolute;
-    left: 50%; top: 50%;
-    width: 60px; height: 60px;
-    margin: -30px 0 0 -30px;
+    position: absolute; left: 50%; top: 50%;
+    width: 60px; height: 60px; margin: -30px 0 0 -30px;
     border-radius: 50%;
     background: rgba(100, 200, 255, 0.5);
     border: 2px solid rgba(150, 220, 255, 0.9);
     box-shadow: 0 0 14px rgba(100, 200, 255, 0.6);
-    pointer-events: none;
-    will-change: transform;
+    pointer-events: none; will-change: transform;
   }
-
   #btnJump {
     position: fixed;
     right: max(24px, env(safe-area-inset-right, 24px));
     bottom: max(24px, env(safe-area-inset-bottom, 24px));
-    width: 80px; height: 80px;
-    border-radius: 50%;
+    width: 80px; height: 80px; border-radius: 50%;
     background: rgba(100, 200, 255, 0.25);
     border: 2px solid rgba(100, 200, 255, 0.8);
-    color: #fff;
-    font-size: 32px;
-    pointer-events: auto;
-    touch-action: none;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
-    backdrop-filter: blur(4px);
-    z-index: 22;
+    color: #fff; font-size: 32px;
+    pointer-events: auto; touch-action: none;
+    user-select: none; -webkit-tap-highlight-color: transparent;
+    backdrop-filter: blur(4px); z-index: 22;
   }
   #btnJump:active { background: rgba(100, 200, 255, 0.6); }
-
   #lookZone {
-    position: fixed;
-    right: 0; top: 0;
+    position: fixed; right: 0; top: 0;
     width: 55vw; height: 100vh;
-    pointer-events: auto;
-    touch-action: none;
-    z-index: 1;
+    pointer-events: auto; touch-action: none; z-index: 1;
   }
-
   #interactHint { display: none; }
 }
 
 #rotateOverlay {
-  display: none;
-  position: fixed; inset: 0;
-  background: #000;
-  color: #fff;
-  z-index: 100;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  text-align: center;
-  padding: 24px;
+  display: none; position: fixed; inset: 0;
+  background: #000; color: #fff; z-index: 100;
+  flex-direction: column; align-items: center; justify-content: center;
+  gap: 20px; text-align: center; padding: 24px;
 }
-
 .rotate-icon {
   font-size: 64px;
   animation: rotate 2s ease-in-out infinite;
   color: #66d9ff;
 }
-
 .rotate-text { font-size: 18px; max-width: 300px; line-height: 1.4; }
-
 @keyframes rotate {
   0%, 100% { transform: rotate(0deg); }
   50%      { transform: rotate(90deg); }
 }
-
 @media (pointer: coarse) and (orientation: portrait) {
   #rotateOverlay { display: flex; }
   #mobileControls { display: none !important; }

@@ -21,10 +21,10 @@ function beep(freq, dur, type = 'sine', vol = 0.12) {
   osc.start();
   osc.stop(audioCtx.currentTime + dur);
 }
-function sfxStep()  { beep(200, 0.05, 'triangle', 0.04); }
-function sfxJump()  { beep(440, 0.12, 'triangle', 0.1); }
+function sfxStep()     { beep(200, 0.05, 'triangle', 0.04); }
+function sfxJump()     { beep(440, 0.12, 'triangle', 0.1); }
 function sfxInteract() { beep(660, 0.1, 'sine', 0.12); }
-function sfxDoor()  { beep(220, 0.25, 'square', 0.08); setTimeout(() => beep(330, 0.25, 'square', 0.08), 120); }
+function sfxDoor()     { beep(220, 0.25, 'square', 0.08); setTimeout(() => beep(330, 0.25, 'square', 0.08), 120); }
 
 /* ============================================================
    СЦЕНА
@@ -44,7 +44,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 
 /* ============================================================
-   КОСМОС: звёзды, планета, солнце
+   КОСМОС
    ============================================================ */
 const starGeo = new THREE.BufferGeometry();
 const starCount = 3000;
@@ -53,7 +53,7 @@ for (let i = 0; i < starCount * 3; i += 3) {
   const r = 200 + Math.random() * 150;
   const theta = Math.random() * Math.PI * 2;
   const phi = Math.acos(2 * Math.random() - 1);
-  starPos[i] = r * Math.sin(phi) * Math.cos(theta);
+  starPos[i]   = r * Math.sin(phi) * Math.cos(theta);
   starPos[i+1] = r * Math.cos(phi);
   starPos[i+2] = r * Math.sin(phi) * Math.sin(theta);
 }
@@ -63,10 +63,7 @@ scene.add(stars);
 
 const planet = new THREE.Mesh(
   new THREE.SphereGeometry(80, 64, 64),
-  new THREE.MeshStandardMaterial({
-    color: 0x4a3a6a, roughness: 0.9, metalness: 0.05,
-    emissive: 0x1a0a2a, emissiveIntensity: 0.3
-  })
+  new THREE.MeshStandardMaterial({ color: 0x4a3a6a, roughness: 0.9, metalness: 0.05, emissive: 0x1a0a2a, emissiveIntensity: 0.3 })
 );
 planet.position.set(0, -80, 0);
 planet.receiveShadow = true;
@@ -76,90 +73,74 @@ const sunLight = new THREE.DirectionalLight(0xffeecc, 2.5);
 sunLight.position.set(100, 80, 50);
 sunLight.castShadow = true;
 sunLight.shadow.mapSize.set(2048, 2048);
-sunLight.shadow.camera.left = -60;
-sunLight.shadow.camera.right = 60;
-sunLight.shadow.camera.top = 60;
-sunLight.shadow.camera.bottom = -60;
+sunLight.shadow.camera.left = -60; sunLight.shadow.camera.right = 60;
+sunLight.shadow.camera.top = 60; sunLight.shadow.camera.bottom = -60;
 sunLight.shadow.camera.far = 250;
 sunLight.shadow.bias = -0.0005;
 scene.add(sunLight);
-
 scene.add(new THREE.AmbientLight(0x334466, 0.8));
 
 /* ============================================================
    МАТЕРИАЛЫ
    ============================================================ */
-const metalMat = new THREE.MeshStandardMaterial({ color: 0x8899aa, roughness: 0.35, metalness: 0.85, side: THREE.FrontSide });
+const metalMat     = new THREE.MeshStandardMaterial({ color: 0x8899aa, roughness: 0.35, metalness: 0.85, side: THREE.FrontSide });
 const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x223344, roughness: 0.4, metalness: 0.9 });
-const panelMat = new THREE.MeshStandardMaterial({ color: 0x445566, roughness: 0.6, metalness: 0.6 });
-const glowMat = new THREE.MeshStandardMaterial({ color: 0x66d9ff, emissive: 0x66d9ff, emissiveIntensity: 2, roughness: 0.2 });
+const panelMat     = new THREE.MeshStandardMaterial({ color: 0x445566, roughness: 0.6, metalness: 0.6 });
+const glowMat      = new THREE.MeshStandardMaterial({ color: 0x66d9ff, emissive: 0x66d9ff, emissiveIntensity: 2, roughness: 0.2 });
 
 /* ============================================================
-   КОРАБЛЬ (снаружи)
+   КОРАБЛЬ СНАРУЖИ — в центре мира
    ============================================================ */
 const ship = new THREE.Group();
-ship.position.set(0, 0, -20);
+ship.position.set(0, 0, 0);
 scene.add(ship);
 
-const hull = new THREE.Mesh(new THREE.CapsuleGeometry(6, 8, 16, 32), metalMat);
+const hull = new THREE.Mesh(new THREE.CapsuleGeometry(8, 10, 16, 32), metalMat);
 hull.rotation.z = Math.PI / 2;
 hull.castShadow = true; hull.receiveShadow = true;
 ship.add(hull);
 
-const nose = new THREE.Mesh(new THREE.ConeGeometry(5.5, 8, 32), metalMat);
+const nose = new THREE.Mesh(new THREE.ConeGeometry(7.5, 10, 32), metalMat);
 nose.rotation.z = -Math.PI / 2;
-nose.position.x = 12;
+nose.position.x = 16;
 nose.castShadow = true;
 ship.add(nose);
 
-for (const y of [-2, 2]) {
-  const engine = new THREE.Mesh(new THREE.CylinderGeometry(2, 2.4, 3, 24), darkMetalMat);
+for (const y of [-2.5, 2.5]) {
+  const engine = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.8, 4, 24), darkMetalMat);
   engine.rotation.z = Math.PI / 2;
-  engine.position.set(-12, y, 0);
+  engine.position.set(-16, y, 0);
   engine.castShadow = true;
   ship.add(engine);
-  const flame = new THREE.Mesh(new THREE.ConeGeometry(1.8, 3, 16), glowMat);
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(2, 4, 16), glowMat);
   flame.rotation.z = Math.PI / 2;
-  flame.position.set(-14, y, 0);
+  flame.position.set(-18.5, y, 0);
   ship.add(flame);
 }
-
-for (const z of [-5, 5]) {
-  const wing = new THREE.Mesh(new THREE.BoxGeometry(8, 0.3, 4), panelMat);
-  wing.position.set(-2, 0, z);
+for (const z of [-7, 7]) {
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(10, 0.4, 5), panelMat);
+  wing.position.set(-3, 0, z);
   wing.castShadow = true;
   ship.add(wing);
 }
 
-for (let i = 0; i < 4; i++) {
-  const win = new THREE.Mesh(new THREE.CircleGeometry(0.6, 16), glowMat);
-  win.position.set(-4 + i * 3, 4.5, 5.8);
-  win.rotation.x = -0.3;
-  ship.add(win);
-}
-
 /* ============================================================
-   ИНТЕРЬЕР КАБИНЫ
+   КАБИНА — в центре мира, радиус 5
    ============================================================ */
 const shipInterior = new THREE.Group();
-shipInterior.position.copy(ship.position);
+shipInterior.position.set(0, 0, 0);
 scene.add(shipInterior);
 
-// Внутренняя оболочка кабины (видна только изнутри)
+// Внутренняя оболочка — видна только изнутри
 const innerShell = new THREE.Mesh(
-  new THREE.SphereGeometry(4.9, 32, 32),
-  new THREE.MeshStandardMaterial({
-    color: 0x1a2a3a,
-    roughness: 0.8,
-    metalness: 0.3,
-    side: THREE.BackSide
-  })
+  new THREE.SphereGeometry(5, 32, 32),
+  new THREE.MeshStandardMaterial({ color: 0x1a2a3a, roughness: 0.8, metalness: 0.3, side: THREE.BackSide })
 );
 innerShell.position.y = 2;
 innerShell.receiveShadow = true;
 shipInterior.add(innerShell);
 
-// Пол кабины
+// Пол
 const cabFloor = new THREE.Mesh(
   new THREE.CircleGeometry(5, 32),
   new THREE.MeshStandardMaterial({ color: 0x2a3a4a, roughness: 0.7, metalness: 0.5 })
@@ -169,7 +150,7 @@ cabFloor.position.y = 0.05;
 cabFloor.receiveShadow = true;
 shipInterior.add(cabFloor);
 
-// Стойки (по краю кабины, не мешают)
+// Стойки
 for (let i = 0; i < 8; i++) {
   const angle = (i / 8) * Math.PI * 2;
   const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.3, 4, 0.3), panelMat);
@@ -179,46 +160,42 @@ for (let i = 0; i < 8; i++) {
 }
 
 // Пульт
-const console_ = new THREE.Mesh(new THREE.BoxGeometry(2, 1.2, 1), darkMetalMat);
-console_.position.set(0, 0.6, -1);
-console_.castShadow = true;
-shipInterior.add(console_);
+const consoleMesh = new THREE.Mesh(new THREE.BoxGeometry(2, 1.2, 1), darkMetalMat);
+consoleMesh.position.set(0, 0.6, -2);
+consoleMesh.castShadow = true;
+shipInterior.add(consoleMesh);
 
 const consoleScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.7), glowMat);
-consoleScreen.position.set(0, 1.1, -0.5);
+consoleScreen.position.set(0, 1.1, -1.5);
 consoleScreen.rotation.x = -0.5;
 shipInterior.add(consoleScreen);
 
 // Свет кабины
-const cabinLight = new THREE.PointLight(0x66d9ff, 8, 15, 1.5);
-cabinLight.position.set(0, 3.5, 0);
+const cabinLight = new THREE.PointLight(0x66d9ff, 10, 18, 1.5);
+cabinLight.position.set(0, 4, 0);
 shipInterior.add(cabinLight);
 
-const cabinFloorLight = new THREE.PointLight(0x4488ff, 3, 8, 2);
+const cabinFloorLight = new THREE.PointLight(0x4488ff, 4, 10, 2);
 cabinFloorLight.position.set(0, 0.3, 0);
 shipInterior.add(cabinFloorLight);
 
 // Люк
 const hatch = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.1, 24), glowMat);
-hatch.position.set(0, 0.1, 2);
+hatch.position.set(0, 0.1, 2.5);
 shipInterior.add(hatch);
 const hatchRing = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.08, 12, 32), metalMat);
 hatchRing.rotation.x = Math.PI / 2;
-hatchRing.position.set(0, 0.15, 2);
+hatchRing.position.set(0, 0.15, 2.5);
 shipInterior.add(hatchRing);
 
 /* ============================================================
    ПОВЕРХНОСТЬ ПЛАНЕТЫ
    ============================================================ */
-const groundGroup = new THREE.Group();
-scene.add(groundGroup);
-
-const groundGeo = new THREE.PlaneGeometry(120, 120, 32, 32);
+const groundGeo = new THREE.PlaneGeometry(140, 140, 40, 40);
 const posAttr = groundGeo.attributes.position;
 for (let i = 0; i < posAttr.count; i++) {
   const x = posAttr.getX(i), y = posAttr.getY(i);
-  const h = Math.sin(x * 0.1) * 0.5 + Math.cos(y * 0.15) * 0.4 + Math.random() * 0.3;
-  posAttr.setZ(i, h);
+  posAttr.setZ(i, Math.sin(x * 0.1) * 0.5 + Math.cos(y * 0.15) * 0.4 + Math.random() * 0.3);
 }
 groundGeo.computeVertexNormals();
 const ground = new THREE.Mesh(
@@ -228,44 +205,42 @@ const ground = new THREE.Mesh(
 ground.rotation.x = -Math.PI / 2;
 ground.position.y = -8;
 ground.receiveShadow = true;
-groundGroup.add(ground);
+scene.add(ground);
 
 const rockMat = new THREE.MeshStandardMaterial({ color: 0x5a4a6a, roughness: 0.95, metalness: 0.1 });
-for (let i = 0; i < 20; i++) {
+for (let i = 0; i < 24; i++) {
   const size = 1 + Math.random() * 3;
   const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(size, 0), rockMat);
   const angle = Math.random() * Math.PI * 2;
-  const dist = 12 + Math.random() * 40;
+  const dist = 14 + Math.random() * 50;
   rock.position.set(Math.cos(angle) * dist, -8 + size * 0.3, Math.sin(angle) * dist);
   rock.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
-  rock.castShadow = true;
-  rock.receiveShadow = true;
-  groundGroup.add(rock);
+  rock.castShadow = true; rock.receiveShadow = true;
+  scene.add(rock);
 }
 
 const crystalMat = new THREE.MeshStandardMaterial({ color: 0x66ffaa, emissive: 0x33ff88, emissiveIntensity: 2, roughness: 0.2, metalness: 0.3 });
-for (let i = 0; i < 10; i++) {
+for (let i = 0; i < 12; i++) {
   const angle = Math.random() * Math.PI * 2;
-  const dist = 15 + Math.random() * 35;
+  const dist = 18 + Math.random() * 40;
   const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.6 + Math.random() * 0.8, 0), crystalMat);
   crystal.position.set(Math.cos(angle) * dist, -7.5, Math.sin(angle) * dist);
   crystal.castShadow = true;
-  groundGroup.add(crystal);
+  scene.add(crystal);
   const cLight = new THREE.PointLight(0x44ff88, 2, 8, 2);
-  cLight.position.copy(crystal.position);
-  cLight.position.y += 1;
-  groundGroup.add(cLight);
+  cLight.position.copy(crystal.position); cLight.position.y += 1;
+  scene.add(cLight);
 }
 
 scene.fog = new THREE.FogExp2(0x1a0a2a, 0.008);
 
 /* ============================================================
-   ИГРОК — стартует ВНУТРИ корабля
+   ИГРОК — старт ВНУТРИ кабины
    ============================================================ */
 const PLAYER = {
   pos: new THREE.Vector3(0, 1.7, 1.5),
   vel: new THREE.Vector3(),
-  yaw: Math.PI,          // смотрит на люк (+Z)
+  yaw: Math.PI,
   pitch: 0,
   onGround: true,
   radius: 0.4,
@@ -279,7 +254,7 @@ let gameActive = false;
 const interactables = [];
 
 /* ============================================================
-   УПРАВЛЕНИЕ — МЫШЬ
+   МЫШЬ
    ============================================================ */
 let dragging = false;
 renderer.domElement.addEventListener('mousedown', () => { if (gameActive) dragging = true; });
@@ -292,7 +267,7 @@ window.addEventListener('mousemove', e => {
 });
 
 /* ============================================================
-   УПРАВЛЕНИЕ — ТАЧ (обзор)
+   ТАЧ-ОБЗОР
    ============================================================ */
 const lookZone = document.getElementById('lookZone');
 let lookTouch = null;
@@ -365,13 +340,13 @@ joyBase.addEventListener('touchend', joyEnd, { passive: false });
 joyBase.addEventListener('touchcancel', joyEnd, { passive: false });
 
 /* ============================================================
-   ПРЫЖОК (мобильный)
+   ПРЫЖОК
    ============================================================ */
 const mobileKeys = { jump: false };
 const jumpBtn = document.getElementById('btnJump');
 jumpBtn.addEventListener('touchstart', e => { e.preventDefault(); mobileKeys.jump = true; initAudio(); }, { passive: false });
-jumpBtn.addEventListener('touchend', e => { e.preventDefault(); mobileKeys.jump = false; }, { passive: false });
-jumpBtn.addEventListener('touchcancel', e => { e.preventDefault(); mobileKeys.jump = false; }, { passive: false });
+jumpBtn.addEventListener('touchend',   e => { e.preventDefault(); mobileKeys.jump = false; }, { passive: false });
+jumpBtn.addEventListener('touchcancel',e => { e.preventDefault(); mobileKeys.jump = false; }, { passive: false });
 
 /* ============================================================
    КЛАВИАТУРА
@@ -393,7 +368,6 @@ const centerVec = new THREE.Vector2(0, 0);
 const interactHint = document.getElementById('interactHint');
 const interactText = document.getElementById('interactText');
 const interactBtn = document.getElementById('interactBtn');
-
 let currentInteractable = null;
 
 function registerInteractable(mesh, label, action, maxDist = 4) {
@@ -407,7 +381,6 @@ function updateInteractable() {
 
   let found = null;
   let foundDist = Infinity;
-
   for (const item of interactables) {
     const hits = raycaster.intersectObject(item.mesh, true);
     if (hits.length > 0 && hits[0].distance < item.maxDist && hits[0].distance < foundDist) {
@@ -415,7 +388,6 @@ function updateInteractable() {
       foundDist = hits[0].distance;
     }
   }
-
   currentInteractable = found;
 
   if (found) {
@@ -440,9 +412,6 @@ function tryInteract() {
   currentInteractable.action();
 }
 
-/* ============================================================
-   ДЕЙСТВИЯ
-   ============================================================ */
 function setObjective(text) {
   document.getElementById('objective').textContent = text;
 }
@@ -450,7 +419,7 @@ function setObjective(text) {
 function toggleShipExit() {
   if (PLAYER.inShip) {
     PLAYER.inShip = false;
-    PLAYER.pos.set(0, -7 + PLAYER.eye, 8);
+    PLAYER.pos.set(0, -8 + PLAYER.eye, 10);
     PLAYER.vel.set(0, 0, 0);
     PLAYER.yaw = Math.PI;
     PLAYER.pitch = 0;
@@ -482,16 +451,13 @@ registerInteractable(consoleScreen, 'Активировать пульт', () =>
    КОЛЛИЗИИ
    ============================================================ */
 function resolveCollisions(pos, prevY) {
-  const r = PLAYER.radius;
-
   if (PLAYER.inShip) {
-    const dx = pos.x;
-    const dz = pos.z;
-    const dist = Math.hypot(dx, dz);
+    // Кабина — круг радиусом 4.6, центр (0, 0)
+    const dist = Math.hypot(pos.x, pos.z);
     const maxDist = 4.6;
     if (dist > maxDist) {
-      pos.x = (dx / dist) * maxDist;
-      pos.z = (dz / dist) * maxDist;
+      pos.x = (pos.x / dist) * maxDist;
+      pos.z = (pos.z / dist) * maxDist;
     }
     if (pos.y < PLAYER.eye) { pos.y = PLAYER.eye; PLAYER.vel.y = 0; PLAYER.onGround = true; }
     if (pos.y > 3.5) { pos.y = 3.5; PLAYER.vel.y = Math.min(0, PLAYER.vel.y); }
@@ -502,14 +468,14 @@ function resolveCollisions(pos, prevY) {
       PLAYER.vel.y = 0;
       PLAYER.onGround = true;
     }
-    const lim = 55;
+    const lim = 60;
     pos.x = Math.max(-lim, Math.min(lim, pos.x));
     pos.z = Math.max(-lim, Math.min(lim, pos.z));
   }
 }
 
 /* ============================================================
-   ЗАПУСК ИГРЫ / МЕНЮ
+   МЕНЮ / ЗАПУСК
    ============================================================ */
 const menuEl = document.getElementById('menu');
 const gameEl = document.getElementById('game');
@@ -519,11 +485,9 @@ document.getElementById('playBtn').addEventListener('click', () => {
   menuEl.classList.add('hidden');
   gameEl.classList.remove('hidden');
   gameActive = true;
-
   if ('ontouchstart' in window) {
     document.getElementById('mobileControls').classList.remove('hidden');
   }
-
   enterFullscreenLandscape();
 });
 

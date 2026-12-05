@@ -219,7 +219,7 @@ function initGame() {
   scene.fog = new THREE.Fog(0x0a1220, 20, 45);
 
   camera = new THREE.PerspectiveCamera(70, window.innerWidth/window.innerHeight, 0.1, 120);
-  camera.position.set(0, playerY, 6);
+  camera.position.set(0, playerY, 4);
 
   setupLights();
   buildLevel();
@@ -382,18 +382,39 @@ function updatePlayer(dt) {
   let nx = camera.position.x + dx;
   let nz = camera.position.z + dz;
 
-  const r = 0.3;
+  const r = 0.35;
+
+  // Проверка коллизий по осям отдельно (скольжение вдоль стен)
   for (const c of colliders) {
-    if (nx + r > c.x1 && nx - r < c.x2 && nz + r > c.z1 && nz - r < c.z2) {
-      const tryX = camera.position.x + dx;
-      const tryZ = camera.position.z + dz;
-      const blockX = (tryX + r > c.x1 && tryX - r < c.x2 && camera.position.z + r > c.z1 && camera.position.z - r < c.z2);
-      const blockZ = (camera.position.x + r > c.x1 && camera.position.x - r < c.x2 && tryZ + r > c.z1 && tryZ - r < c.z2);
-      if (!blockX) nx = tryX; else nx = camera.position.x;
-      if (!blockZ) nz = tryZ; else nz = camera.position.z;
+    const overlapX = (nx + r > c.x1) && (nx - r < c.x2);
+    const overlapZ = (nz + r > c.z1) && (nz - r < c.z2);
+    if (overlapX && overlapZ) {
+      const tryX = nx;
+      const tryZ = camera.position.z;
+      const okX = !(tryX + r > c.x1 && tryX - r < c.x2 && tryZ + r > c.z1 && tryZ - r < c.z2);
+      const okZ = !(camera.position.x + r > c.x1 && camera.position.x - r < c.x2 && nz + r > c.z1 && nz - r < c.z2);
+      if (okX) { nz = tryZ; }
+      else if (okZ) { nx = camera.position.x; }
+      else { nx = camera.position.x; nz = camera.position.z; }
       break;
     }
   }
+
+  // Антизастревание: если игрок внутри коллайдера — вытолкнуть
+  for (const c of colliders) {
+    if (nx + r > c.x1 && nx - r < c.x2 && nz + r > c.z1 && nz - r < c.z2) {
+      const pushLeft   = Math.abs(nx + r - c.x1);
+      const pushRight  = Math.abs(c.x2 - (nx - r));
+      const pushTop    = Math.abs(nz + r - c.z1);
+      const pushBottom = Math.abs(c.z2 - (nz - r));
+      const minPush = Math.min(pushLeft, pushRight, pushTop, pushBottom);
+      if (minPush === pushLeft)   nx = c.x1 - r - 0.01;
+      else if (minPush === pushRight)  nx = c.x2 + r + 0.01;
+      else if (minPush === pushTop)    nz = c.z1 - r - 0.01;
+      else                             nz = c.z2 + r + 0.01;
+    }
+  }
+
   camera.position.x = nx;
   camera.position.z = nz;
 

@@ -8,37 +8,40 @@
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { width:100%; height:100%; overflow:hidden; background:#05080f; font-family:system-ui,sans-serif; color:#cfe8ff; }
 
-  /* ===== Стартовый экран ===== */
+  /* ===== Стартовый экран (только кнопка) ===== */
   #startScreen {
     position:fixed; inset:0; z-index:100; display:flex; flex-direction:column;
     align-items:center; justify-content:center; text-align:center; padding:24px;
     background:radial-gradient(circle at 50% 30%, #10243a 0%, #05080f 70%);
   }
-  #startScreen h1 { font-size:26px; margin-bottom:10px; color:#9fe8ff; letter-spacing:1px; }
-  #startScreen p  { font-size:14px; color:#7aa8c4; max-width:340px; margin-bottom:24px; line-height:1.5; }
   #playBtn {
-    padding:16px 48px; font-size:20px; font-weight:700; color:#fff;
+    padding:18px 64px; font-size:22px; font-weight:700; color:#fff;
     background:linear-gradient(135deg,#1e88e5,#0d47a1); border:none;
     border-radius:14px; box-shadow:0 0 24px rgba(30,136,229,0.5);
     min-width:44px; min-height:44px;
   }
   #playBtn:active { transform:scale(0.96); }
-  #infoBlock { margin-top:28px; font-size:12px; color:#5a7a92; max-width:320px; line-height:1.6; }
-  #infoBlock b { color:#9fe8ff; }
+
+  /* ===== Заглушка «поверни телефон» ===== */
+  #rotateOverlay {
+    position:fixed; inset:0; z-index:200; display:none;
+    flex-direction:column; align-items:center; justify-content:center;
+    background:#05080f; color:#9fe8ff; text-align:center; padding:24px;
+  }
+  #rotateOverlay .icon { font-size:48px; margin-bottom:16px; }
+  @media (orientation: portrait) {
+    #rotateOverlay { display:flex; }
+  }
 
   /* ===== Игра ===== */
   #game { position:fixed; inset:0; display:none; }
   #scene { position:fixed; inset:0; }
   canvas { display:block; }
 
-  #task {
-    position:fixed; top:10px; left:50%; transform:translateX(-50%);
-    background:rgba(10,20,40,0.85); color:#9fe8ff; padding:10px 16px;
-    border:1px solid #2a6f8f; border-radius:10px; font-size:14px;
-    max-width:90vw; text-align:center; z-index:10;
-  }
-  #task b { color:#fff; }
+  /* Зона обзора — правая часть */
+  #look { position:fixed; right:0; top:0; width:60%; height:100%; z-index:5; touch-action:none; }
 
+  /* Джойстик */
   #joy {
     position:fixed; left:20px; bottom:20px; width:120px; height:120px;
     border-radius:50%; background:rgba(255,255,255,0.08);
@@ -48,80 +51,118 @@
     position:absolute; left:40px; top:40px; width:40px; height:40px;
     border-radius:50%; background:rgba(120,200,255,0.6);
   }
-  #look { position:fixed; right:0; top:0; width:55%; height:100%; z-index:5; touch-action:none; }
-  #checkBtn {
-    position:fixed; right:20px; bottom:20px; padding:14px 22px;
-    background:#1e88e5; color:#fff; border:none; border-radius:12px;
-    font-size:16px; font-weight:600; z-index:10; min-width:44px; min-height:44px;
+
+  /* Кнопки действий */
+  #jumpBtn, #interactBtn {
+    position:fixed; right:20px; width:72px; height:72px; border-radius:50%;
+    border:none; font-size:13px; font-weight:700; color:#fff; z-index:10;
+    min-width:44px; min-height:44px;
   }
-  #checkBtn:active { background:#1565c0; }
-  #msg {
-    position:fixed; top:50%; left:50%; transform:translate(-50%,-50%);
-    padding:18px 26px; border-radius:14px; font-size:18px; font-weight:600;
-    z-index:20; display:none; text-align:center; white-space:pre-line;
+  #interactBtn { bottom:110px; background:rgba(30,136,229,0.85); }
+  #jumpBtn     { bottom:24px;  background:rgba(80,80,120,0.85); }
+  #interactBtn:active, #jumpBtn:active { transform:scale(0.94); }
+  #interactBtn.hidden { display:none; }
+
+  /* ===== Оверлей мини-игры ===== */
+  #puzzle {
+    position:fixed; inset:0; z-index:50; display:none;
+    flex-direction:column; align-items:center; justify-content:center;
+    background:rgba(5,8,15,0.92); padding:20px; text-align:center;
   }
-  .ok { background:rgba(30,180,90,0.95); color:#fff; }
-  .bad { background:rgba(200,50,50,0.95); color:#fff; }
-  #hint { position:fixed; left:50%; bottom:90px; transform:translateX(-50%);
-    color:#6fb; font-size:12px; z-index:10; text-align:center; }
-  #backBtn {
-    position:fixed; top:10px; left:10px; z-index:10; padding:10px 16px;
-    background:rgba(255,255,255,0.1); color:#9fe8ff; border:1px solid #2a6f8f;
-    border-radius:10px; font-size:14px; min-width:44px; min-height:44px;
+  #puzzle h2 { font-size:16px; color:#9fe8ff; margin-bottom:8px; }
+  #puzzle .task { font-size:14px; color:#cfe8ff; margin-bottom:20px; max-width:90vw; }
+  #puzzle .task b { color:#fff; }
+  .bitsRow { display:flex; gap:8px; margin-bottom:20px; }
+  .bit {
+    width:38px; height:64px; border-radius:8px; border:2px solid #2a6f8f;
+    background:#1a2230; color:#556677; font-size:20px; font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+    transition:all 0.1s;
   }
+  .bit.on { background:#44ff88; color:#053; border-color:#44ff88; box-shadow:0 0 14px rgba(68,255,136,0.6); }
+  .puzzleBtns { display:flex; gap:12px; }
+  .puzzleBtns button {
+    padding:14px 22px; font-size:16px; font-weight:600; border:none;
+    border-radius:12px; min-width:44px; min-height:44px;
+  }
+  #puzzleCheck { background:#1e88e5; color:#fff; }
+  #puzzleClose { background:rgba(255,255,255,0.15); color:#9fe8ff; }
+  #puzzleMsg { margin-top:16px; font-size:15px; min-height:22px; }
 </style>
 </head>
 <body>
 
-<!-- ===== Стартовый экран ===== -->
-<div id="startScreen">
-  <h1>КОСМИЧЕСКИЙ РЕМОНТ</h1>
-  <p>Твой корабль потерпел крушение на неизведанной планете. Капитан Пит и экипаж ждут помощи. Почини системы корабля — и решай задачи ЕГЭ по информатике в игровой форме.</p>
-  <button id="playBtn">▶ Играть</button>
-  <div id="infoBlock">
-    <b>О проекте:</b> школьный проект «Можно ли сделать игру полезной».<br>
-    Механики: двоичный код, логика, кодирование, алгоритмы.<br>
-    Управление: джойстик слева, свайп справа — камера.
-  </div>
+<!-- Заглушка «поверни телефон» (портретная ориентация) -->
+<div id="rotateOverlay">
+  <div class="icon">📱↻</div>
+  <div>Поверни телефон горизонтально,<br>чтобы начать игру</div>
 </div>
 
-<!-- ===== Игра ===== -->
+<!-- Стартовый экран — только кнопка -->
+<div id="startScreen">
+  <button id="playBtn">▶ Играть</button>
+</div>
+
+<!-- Игра -->
 <div id="game">
   <div id="scene"></div>
-  <div id="task">Подай на энергосеть число <b>173</b> в двоичном виде (8 бит).</div>
-  <div id="hint">Тап по тумблеру — переключить</div>
-  <div id="joy"><div id="joyKnob"></div></div>
   <div id="look"></div>
-  <button id="checkBtn">Проверить</button>
-  <button id="backBtn">← Меню</button>
-  <div id="msg"></div>
+  <div id="joy"><div id="joyKnob"></div></div>
+  <button id="interactBtn" class="hidden">Взаимодействовать</button>
+  <button id="jumpBtn">Прыжок</button>
 </div>
 
-<!-- Three.js с проверкой загрузки -->
+<!-- Оверлей мини-игры -->
+<div id="puzzle">
+  <h2>ЭНЕРГОСЕТЬ</h2>
+  <div class="task">Подай на энергосеть число <b>173</b> в двоичном виде (8 бит).</div>
+  <div class="bitsRow" id="bitsRow"></div>
+  <div class="puzzleBtns">
+    <button id="puzzleCheck">Проверить</button>
+    <button id="puzzleClose">Закрыть</button>
+  </div>
+  <div id="puzzleMsg"></div>
+</div>
+
+<!-- Three.js -->
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"
         onerror="alert('Не загрузился Three.js. Проверь интернет или CDN.')"></script>
 
 <script>
-// ===== Проверка, что Three.js загрузился =====
 if (typeof THREE === 'undefined') {
   document.getElementById('playBtn').textContent = 'Ошибка: Three.js не загружен';
   document.getElementById('playBtn').style.background = '#b33';
   throw new Error('THREE is not defined');
 }
 
-// ===== Запуск игры по кнопке =====
+// ===== Состояние =====
 let gameStarted = false;
 let renderer, scene, camera, lamp;
-const toggles = [];
-const bits = [0,0,0,0,0,0,0,0];
-let onMat, offMat;
 let yaw = 0, pitch = 0;
 let joyVector = { x:0, y:0 };
 let joyActive = false, joyStart = { x:0, y:0 };
+let verticalVel = 0;
+const GRAVITY = -18, JUMP_FORCE = 6, GROUND_Y = 1.6;
+let playerY = GROUND_Y;
+let nearPanel = false;
+
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 
+// Панель — 3D-объект для проверки близости
+let panelPos = new THREE.Vector3(0, 1.6, -3.7);
+
+// Состояние мини-игры
+const bits = [0,0,0,0,0,0,0,0];
+let puzzleSolved = false;
+
+// ===== Запуск =====
 document.getElementById('playBtn').addEventListener('click', () => {
+  // Проверка ориентации
+  if (window.innerHeight > window.innerWidth) {
+    // Портрет — не запускаем, покажем заглушку (CSS уже её показал)
+    return;
+  }
   document.getElementById('startScreen').style.display = 'none';
   document.getElementById('game').style.display = 'block';
   if (!gameStarted) {
@@ -130,9 +171,16 @@ document.getElementById('playBtn').addEventListener('click', () => {
   }
 });
 
-document.getElementById('backBtn').addEventListener('click', () => {
-  document.getElementById('game').style.display = 'none';
-  document.getElementById('startScreen').style.display = 'flex';
+// Если пользователь повернул телефон во время игры в портрет — просто прячем игру
+window.addEventListener('resize', () => {
+  if (!gameStarted) return;
+  const isPortrait = window.innerHeight > window.innerWidth;
+  document.getElementById('game').style.display = isPortrait ? 'none' : 'block';
+  if (renderer && camera) {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
 });
 
 function initGame() {
@@ -151,23 +199,16 @@ function initGame() {
   scene.fog = new THREE.Fog(0x0a1220, 12, 40);
 
   camera = new THREE.PerspectiveCamera(70, window.innerWidth/window.innerHeight, 0.1, 100);
-  camera.position.set(0, 1.6, 4);
+  camera.position.set(0, playerY, 4);
 
   // ===== Свет =====
-  // Заполняющий свет — ярче и нейтральнее
   scene.add(new THREE.AmbientLight(0x8899bb, 2.2));
-
-  // Основная лампа сверху
   lamp = new THREE.PointLight(0x88ddff, 6, 30);
   lamp.position.set(0, 3.2, -1);
   scene.add(lamp);
-
-  // Лампа у панели — подсвечивает тумблеры
   const panelLight = new THREE.PointLight(0x66ccff, 4, 15);
   panelLight.position.set(0, 2.2, -2.5);
   scene.add(panelLight);
-
-  // Тёплая лампа сзади для объёма
   const backLight = new THREE.PointLight(0xffaa66, 2, 20);
   backLight.position.set(2, 2, 3);
   scene.add(backLight);
@@ -187,15 +228,11 @@ function initGame() {
   wall.position.set(0, 2, -4);
   scene.add(wall);
 
-  // ===== Панель тумблеров =====
-  onMat  = new THREE.MeshStandardMaterial({ color:0x44ff88, emissive:0x116622, emissiveIntensity:1 });
-  offMat = new THREE.MeshStandardMaterial({ color:0x556677, roughness:0.6 });
-
+  // ===== Панель (3D-подсказка, что тут можно взаимодействовать) =====
   const panelGroup = new THREE.Group();
-  panelGroup.position.set(0, 1.6, -3.7);
+  panelGroup.position.copy(panelPos);
   scene.add(panelGroup);
 
-  // Подсветка панели (не зависит от света)
   const panelGlow = new THREE.Mesh(
     new THREE.PlaneGeometry(4.6, 1.6),
     new THREE.MeshBasicMaterial({ color:0x1a3a5a, transparent:true, opacity:0.6 })
@@ -203,25 +240,62 @@ function initGame() {
   panelGlow.position.set(0, 0, -0.16);
   panelGroup.add(panelGlow);
 
+  const toggles3D = [];
+  const offMat = new THREE.MeshStandardMaterial({ color:0x556677, roughness:0.6 });
   for (let i = 0; i < 8; i++) {
     const t = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.9, 0.3), offMat.clone());
     t.position.set(-1.75 + i*0.5, 0, 0);
-    t.userData = { bitIndex: i, on: false };
     panelGroup.add(t);
-    toggles.push(t);
+    toggles3D.push(t);
   }
 
-  // ===== Тач-управление: джойстик =====
+  // ===== Мини-игра (2D-оверлей) =====
+  const bitsRow = document.getElementById('bitsRow');
+  bitsRow.innerHTML = '';
+  for (let i = 0; i < 8; i++) {
+    const el = document.createElement('div');
+    el.className = 'bit';
+    el.textContent = '0';
+    el.dataset.index = i;
+    el.addEventListener('click', () => {
+      if (puzzleSolved) return;
+      bits[i] = bits[i] ? 0 : 1;
+      el.textContent = bits[i];
+      el.classList.toggle('on', bits[i] === 1);
+    });
+    bitsRow.appendChild(el);
+  }
+
+  document.getElementById('puzzleCheck').addEventListener('click', () => {
+    const value = parseInt(bits.join(''), 2);
+    const msg = document.getElementById('puzzleMsg');
+    if (value === 173) {
+      msg.style.color = '#44ff88';
+      msg.textContent = '✅ Верно! Система починена.';
+      puzzleSolved = true;
+      lamp.color.set(0x66ff99);
+      // Подсветить 3D-панель зелёным
+      toggles3D.forEach(t => t.material.color.set(0x44ff88));
+      setTimeout(() => {
+        closePuzzle();
+      }, 1200);
+    } else {
+      msg.style.color = '#ff6666';
+      msg.textContent = '❌ Неверно: ' + bits.join('') + ' = ' + value + '. Нужно 173.';
+    }
+  });
+
+  document.getElementById('puzzleClose').addEventListener('click', closePuzzle);
+
+  // ===== Управление: джойстик =====
   const joy = document.getElementById('joy');
   const knob = document.getElementById('joyKnob');
-
   joy.addEventListener('touchstart', e => {
     joyActive = true;
     const r = joy.getBoundingClientRect();
     joyStart = { x: r.left + r.width/2, y: r.top + r.height/2 };
     e.preventDefault();
   }, { passive:false });
-
   joy.addEventListener('touchmove', e => {
     if (!joyActive) return;
     const t = e.touches[0];
@@ -234,7 +308,6 @@ function initGame() {
     joyVector = { x: dx/max, y: dy/max };
     e.preventDefault();
   }, { passive:false });
-
   const resetJoy = () => {
     joyActive = false; joyVector = { x:0, y:0 };
     knob.style.left = '40px'; knob.style.top = '40px';
@@ -263,37 +336,21 @@ function initGame() {
   }, { passive:false });
   look.addEventListener('touchend', () => { lookId = null; });
 
-  // ===== Тап по тумблеру =====
-  const dom = renderer.domElement;
-  dom.addEventListener('pointerdown', e => {
-    if (e.target !== dom) return;
-    pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-    pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
-    raycaster.setFromCamera(pointer, camera);
-    const hits = raycaster.intersectObjects(toggles);
-    if (hits.length > 0) {
-      const t = hits[0].object;
-      t.userData.on = !t.userData.on;
-      t.material = t.userData.on ? onMat : offMat.clone();
-      bits[t.userData.bitIndex] = t.userData.on ? 1 : 0;
+  // ===== Кнопка «Прыжок» =====
+  document.getElementById('jumpBtn').addEventListener('click', () => {
+    if (playerY <= GROUND_Y + 0.01) {
+      verticalVel = JUMP_FORCE;
     }
   });
 
-  // ===== Проверка ответа =====
-  const msg = document.getElementById('msg');
-  document.getElementById('checkBtn').addEventListener('click', () => {
-    const value = parseInt(bits.join(''), 2);
-    msg.style.display = 'block';
-    if (value === 173) {
-      msg.className = 'ok';
-      msg.textContent = '✅ Верно! 173 = ' + bits.join('') + '\nСистема оживает…';
-      lamp.color.set(0x66ff99);
-      scene.background = new THREE.Color(0x0a1a10);
-    } else {
-      msg.className = 'bad';
-      msg.textContent = '❌ Неверно. Сейчас: ' + bits.join('') + ' = ' + value + '\nНужно 173. Попробуй ещё.';
+  // ===== Кнопка «Взаимодействовать» =====
+  document.getElementById('interactBtn').addEventListener('click', () => {
+    if (puzzleSolved) {
+      document.getElementById('puzzleMsg').textContent = 'Система уже починена.';
+      document.getElementById('puzzle').style.display = 'flex';
+      return;
     }
-    setTimeout(() => { msg.style.display = 'none'; }, 3000);
+    openPuzzle();
   });
 
   // ===== Ресайз =====
@@ -309,7 +366,7 @@ function initGame() {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
 
-    // Движение
+    // Движение по горизонтали
     const speed = 3.5;
     const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
     const right   = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -317,15 +374,42 @@ function initGame() {
     camera.position.addScaledVector(right,    joyVector.x * speed * dt);
     camera.position.x = Math.max(-5, Math.min(5, camera.position.x));
     camera.position.z = Math.max(-3.2, Math.min(5, camera.position.z));
-    camera.position.y = 1.6;
+
+    // Прыжок (вертикаль)
+    verticalVel += GRAVITY * dt;
+    playerY += verticalVel * dt;
+    if (playerY < GROUND_Y) { playerY = GROUND_Y; verticalVel = 0; }
+    camera.position.y = playerY;
+
+    // Поворот
     camera.rotation.order = 'YXZ';
     camera.rotation.y = yaw;
     camera.rotation.x = pitch;
+
+    // Проверка близости к панели → показать/скрыть кнопку «Взаимодействовать»
+    const dist = Math.hypot(camera.position.x - panelPos.x, camera.position.z - panelPos.z);
+    nearPanel = dist < 2.2;
+    const ib = document.getElementById('interactBtn');
+    if (nearPanel && document.getElementById('puzzle').style.display !== 'flex') {
+      ib.classList.remove('hidden');
+    } else {
+      ib.classList.add('hidden');
+    }
 
     renderer.render(scene, camera);
     requestAnimationFrame(animate);
   }
   requestAnimationFrame(animate);
+}
+
+// ===== Открыть/закрыть мини-игру =====
+function openPuzzle() {
+  document.getElementById('puzzle').style.display = 'flex';
+  document.getElementById('interactBtn').classList.add('hidden');
+}
+function closePuzzle() {
+  document.getElementById('puzzle').style.display = 'none';
+  // Не показываем кнопку сразу — пусть цикл решит
 }
 </script>
 </body>

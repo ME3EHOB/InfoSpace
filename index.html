@@ -3,15 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Космический ремонт</title>
+<title>Космический ремонт — ЕГЭ-игра</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { width:100%; height:100%; overflow:hidden; background:#05080f; font-family:system-ui,sans-serif; color:#cfe8ff; }
 
   #startScreen {
-    position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center;
+    position:fixed; inset:0; z-index:100; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; padding:24px;
     background:radial-gradient(circle at 50% 30%, #10243a 0%, #05080f 70%);
   }
+  #startScreen h1 { font-size:24px; color:#9fe8ff; margin-bottom:8px; letter-spacing:1px; }
+  #startScreen p { font-size:13px; color:#7aa8c4; max-width:340px; margin-bottom:24px; line-height:1.5; }
   #playBtn {
     padding:18px 64px; font-size:22px; font-weight:700; color:#fff;
     background:linear-gradient(135deg,#1e88e5,#0d47a1); border:none; border-radius:14px;
@@ -24,7 +27,8 @@
     align-items:center; justify-content:center; background:#05080f; color:#9fe8ff;
     text-align:center; padding:24px;
   }
-  #rotateOverlay .icon { font-size:48px; margin-bottom:16px; }
+  #rotateOverlay .icon { font-size:48px; margin-bottom:16px; animation:pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.1)} }
 
   #game { position:fixed; inset:0; display:none; }
   #scene { position:fixed; inset:0; }
@@ -45,16 +49,22 @@
   #jumpBtn, #interactBtn {
     position:fixed; right:20px; width:72px; height:72px; border-radius:50%; border:none;
     font-size:13px; font-weight:700; color:#fff; z-index:10; min-width:44px; min-height:44px;
+    transition:transform 0.1s;
   }
-  #interactBtn { bottom:110px; background:rgba(30,136,229,0.85); }
+  #interactBtn { bottom:110px; background:rgba(30,136,229,0.9); box-shadow:0 0 18px rgba(30,136,229,0.6); }
   #jumpBtn     { bottom:24px;  background:rgba(80,80,120,0.85); }
   #interactBtn:active, #jumpBtn:active { transform:scale(0.94); }
   #interactBtn.hidden { display:none; }
 
   #progress {
     position:fixed; top:10px; left:50%; transform:translateX(-50%); z-index:10;
-    background:rgba(10,20,40,0.8); border:1px solid #2a6f8f; border-radius:10px;
-    padding:6px 14px; font-size:12px; color:#9fe8ff;
+    background:rgba(10,20,40,0.85); border:1px solid #2a6f8f; border-radius:10px;
+    padding:8px 16px; font-size:13px; color:#9fe8ff; white-space:nowrap;
+  }
+  #arrow {
+    position:fixed; bottom:110px; left:50%; transform:translateX(-50%); z-index:10;
+    font-size:32px; color:#44ff88; text-shadow:0 0 12px rgba(68,255,136,0.8);
+    display:none; pointer-events:none;
   }
 
   #dialog {
@@ -65,7 +75,9 @@
   #dialogBox {
     background:rgba(10,25,45,0.98); border:2px solid #2a6f8f; border-radius:16px;
     padding:20px; max-width:600px; width:100%; margin-bottom:40px;
+    animation:slideUp 0.25s ease-out;
   }
+  @keyframes slideUp { from{transform:translateY(30px); opacity:0} to{transform:translateY(0); opacity:1} }
   #dialogName { color:#9fe8ff; font-weight:700; margin-bottom:10px; font-size:15px; }
   #dialogText { color:#cfe8ff; font-size:15px; line-height:1.5; margin-bottom:18px; white-space:pre-line; }
   #dialogNext {
@@ -75,13 +87,13 @@
 
   #puzzle {
     position:fixed; inset:0; z-index:50; display:none; flex-direction:column;
-    align-items:center; justify-content:center; background:rgba(5,8,15,0.94);
+    align-items:center; justify-content:center; background:rgba(5,8,15,0.95);
     padding:20px; text-align:center; overflow-y:auto;
   }
   #puzzle h2 { font-size:16px; color:#9fe8ff; margin-bottom:8px; }
   #puzzle .task { font-size:14px; color:#cfe8ff; margin-bottom:20px; max-width:92vw; }
   #puzzle .task b { color:#fff; }
-  .bitsRow { display:flex; gap:8px; margin-bottom:20px; }
+  .bitsRow { display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap; justify-content:center; }
   .bit {
     width:38px; height:64px; border-radius:8px; border:2px solid #2a6f8f; background:#1a2230;
     color:#556677; font-size:20px; font-weight:700; display:flex; align-items:center;
@@ -103,6 +115,25 @@
     color:#cfe8ff; font-size:13px; text-align:left; line-height:1.6;
   }
   .option.selected { border-color:#44ff88; background:#12301e; }
+
+  #numberInput {
+    width:120px; padding:14px; font-size:20px; text-align:center;
+    background:#1a2230; border:2px solid #2a6f8f; border-radius:10px;
+    color:#fff; margin-bottom:20px;
+  }
+
+  #winScreen {
+    position:fixed; inset:0; z-index:300; display:none; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; padding:24px;
+    background:radial-gradient(circle at 50% 40%, #0a3a1a 0%, #05080f 80%);
+  }
+  #winScreen h1 { font-size:28px; color:#44ff88; margin-bottom:16px; text-shadow:0 0 20px rgba(68,255,136,0.6); }
+  #winScreen .stats { font-size:15px; color:#9fe8ff; margin-bottom:28px; line-height:1.8; }
+  #winScreen .stats b { color:#fff; }
+  #winBtn {
+    padding:16px 48px; font-size:18px; font-weight:700; color:#fff;
+    background:linear-gradient(135deg,#1e88e5,#0d47a1); border:none; border-radius:14px;
+  }
 </style>
 </head>
 <body>
@@ -112,13 +143,18 @@
   <div>Поверни телефон горизонтально,<br>чтобы начать игру</div>
 </div>
 
-<div id="startScreen"><button id="playBtn">▶ Играть</button></div>
+<div id="startScreen">
+  <h1>КОСМИЧЕСКИЙ РЕМОНТ</h1>
+  <p>Корабль упал на неизвестную планету. Почини три системы, решая задачи ЕГЭ по информатике.</p>
+  <button id="playBtn">▶ Играть</button>
+</div>
 
 <div id="game">
   <div id="scene"></div>
   <div id="look"></div>
   <div id="joy"><div id="joyKnob"></div></div>
-  <div id="progress">Системы: энергосеть ✖ · навигация ✖</div>
+  <div id="progress">Системы: 0 / 3</div>
+  <div id="arrow">⬆</div>
   <button id="interactBtn" class="hidden">Взаимодействовать</button>
   <button id="jumpBtn">Прыжок</button>
 </div>
@@ -133,13 +169,19 @@
 
 <div id="puzzle">
   <h2 id="puzzleTitle">ЭНЕРГОСЕТЬ</h2>
-  <div class="task" id="puzzleTask">Подай на энергосеть число <b>173</b> в двоичном виде (8 бит).</div>
+  <div class="task" id="puzzleTask"></div>
   <div class="bitsRow" id="bitsRow"></div>
   <div class="puzzleBtns" id="bitsBtns">
     <button id="puzzleCheck">Проверить</button>
     <button id="puzzleClose">Закрыть</button>
   </div>
   <div id="puzzleMsg"></div>
+</div>
+
+<div id="winScreen">
+  <h1>🚀 КОРАБЛЬ ГОТОВ К ВЗЛЁТУ!</h1>
+  <div class="stats" id="winStats"></div>
+  <button id="winBtn">Играть снова</button>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"
@@ -150,6 +192,26 @@ if (typeof THREE === 'undefined') {
   throw new Error('THREE is not defined');
 }
 
+// ================= ЗВУК =================
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function beep(freq, dur, type = 'sine', vol = 0.15) {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type; osc.frequency.value = freq;
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + dur);
+}
+const sfx = {
+  click:  () => beep(600, 0.08, 'square', 0.08),
+  ok:     () => { beep(700, 0.1); setTimeout(() => beep(900, 0.15), 100); },
+  bad:    () => beep(180, 0.25, 'sawtooth', 0.12),
+  door:   () => beep(300, 0.3, 'sine', 0.1),
+  win:    () => { [523,659,784,1047].forEach((f,i) => setTimeout(() => beep(f, 0.2), i*140)); }
+};
+
 // ================= СОСТОЯНИЕ =================
 let gameStarted = false, wantsToPlay = false;
 let renderer, scene, camera, lamp;
@@ -158,22 +220,53 @@ let joyVector = { x:0, y:0 }, joyActive = false, joyStart = { x:0, y:0 };
 let verticalVel = 0;
 const GRAVITY = -18, JUMP_FORCE = 6, GROUND_Y = 1.6;
 let playerY = GROUND_Y;
+let gameStartTime = 0;
+let solvedCount = 0;
 
-const systems = { power: false, nav: false };
-const bits = [0,0,0,0,0,0,0,0];
-let currentPuzzle = null;
-let selectedOption = null;
-
+const systems = { power: false, nav: false, med: false };
 const colliders = [];
 const interactables = [];
 let nearInteract = null;
 const doors = {};
+const pulseObjects = [];
+
+let currentPuzzle = null;
+let selectedOption = null;
+let currentTask = null;
 
 let dialogQueue = [];
 let dialogIndex = 0;
 
+// ================= БАНК ЗАДАЧ =================
+const taskBank = {
+  power: [
+    { task: 'Подай на энергосеть число <b>173</b> в двоичном виде (8 бит).', correct: 173 },
+    { task: 'Подай на энергосеть число <b>100</b> в двоичном виде (8 бит).', correct: 100 },
+    { task: 'Подай на энергосеть число <b>255</b> в двоичном виде (8 бит).', correct: 255 },
+    { task: 'Подай на энергосеть число <b>42</b> в двоичном виде (8 бит).', correct: 42 },
+    { task: 'Подай на энергосеть число <b>201</b> в двоичном виде (8 бит).', correct: 201 }
+  ],
+  nav: [
+    { task: 'Функция <b>F = ¬x ∧ y ∨ x ∧ ¬z</b>.<br>Выбери правильную таблицу истинности:',
+      options: [[0,0,1,1,1,0,1,0],[0,1,1,0,1,0,1,0],[1,1,0,0,0,1,0,1]], correct: 0 },
+    { task: 'Функция <b>F = (x ∧ y) ∨ ¬z</b>.<br>Выбери правильную таблицу истинности:',
+      options: [[1,1,1,1,0,0,1,1],[1,0,1,0,0,0,1,1],[0,1,0,1,1,1,0,0]], correct: 0 },
+    { task: 'Функция <b>F = x ∧ (y ∨ ¬z)</b>.<br>Выбери правильную таблицу истинности:',
+      options: [[0,0,0,0,1,1,1,0],[1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0]], correct: 0 }
+  ],
+  med: [
+    { task: 'IP-адрес узла: <b>192.168.1.10</b>.<br>Маска сети: <b>255.255.255.0</b>.<br>Запиши последний октет адреса сети.',
+      answer: 0, hint: 'Побитовое И: 10 AND 0 = 0' },
+    { task: 'IP-адрес узла: <b>10.0.5.77</b>.<br>Маска сети: <b>255.255.255.0</b>.<br>Запиши последний октет адреса сети.',
+      answer: 0, hint: 'Побитовое И: 77 AND 0 = 0' },
+    { task: 'IP-адрес узла: <b>172.16.10.33</b>.<br>Маска сети: <b>255.255.255.240</b>.<br>Запиши последний октет адреса сети.',
+      answer: 32, hint: '33 AND 240 = 32 (240 = 11110000₂)' }
+  ]
+};
+
 // ================= СТАРТ =================
 document.getElementById('playBtn').addEventListener('click', () => {
+  sfx.click();
   wantsToPlay = true;
   if (window.innerHeight > window.innerWidth) {
     document.getElementById('rotateOverlay').style.display = 'flex';
@@ -185,7 +278,11 @@ function startGame() {
   document.getElementById('rotateOverlay').style.display = 'none';
   document.getElementById('startScreen').style.display = 'none';
   document.getElementById('game').style.display = 'block';
-  if (!gameStarted) { initGame(); gameStarted = true; }
+  if (!gameStarted) {
+    gameStartTime = Date.now();
+    initGame();
+    gameStarted = true;
+  }
 }
 window.addEventListener('resize', () => {
   if (!wantsToPlay) return;
@@ -225,8 +322,9 @@ function initGame() {
   buildLevel();
   setupControls();
   setupPuzzleUI();
+  setupWinScreen();
 
-  setTimeout(() => startDialog(true), 600);
+  setTimeout(() => startDialog(true), 700);
 
   let last = performance.now();
   function animate(now) {
@@ -234,6 +332,8 @@ function initGame() {
     last = now;
     updatePlayer(dt);
     updateInteractionUI();
+    updatePulse(now);
+    updateArrow();
     renderer.render(scene, camera);
     requestAnimationFrame(animate);
   }
@@ -271,13 +371,11 @@ function buildLevel() {
     colliders.push({ x1: x - w/2, z1: z - d/2, x2: x + w/2, z2: z + d/2 });
   }
 
-  // Периметр
   addWall(0, -14, 20, 0.5);
   addWall(0,  14, 20, 0.5);
   addWall(-10, 0, 0.5, 28);
   addWall( 10, 0, 0.5, 28);
 
-  // Перегородки с проёмами
   addWall(-6, -6, 8, 0.5);
   addWall( 6, -6, 8, 0.5);
   addWall(-6, 0, 8, 0.5);
@@ -287,60 +385,46 @@ function buildLevel() {
   addWall( 8, 6, 4, 0.5);
   addWall(0, 10, 0.5, 8);
 
-  // Двери
   doors.power = makeDoor(0, -6, 3, 0.3, 0xaa3333);
-  doors.nav = makeDoor(4, 6, 3, 0.3, 0xaa3333);
+  doors.nav   = makeDoor(4, 6, 3, 0.3, 0xaa3333);
+  doors.med   = makeDoor(-4, 6, 3, 0.3, 0xaa3333);
 
-  // Панель энергосети
-  const panelGroup = new THREE.Group();
-  panelGroup.position.set(0, 1.6, -12);
-  scene.add(panelGroup);
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.6),
-    new THREE.MeshBasicMaterial({ color:0x1a3a5a, transparent:true, opacity:0.7 }));
-  glow.position.set(0, 0, -0.16);
-  panelGroup.add(glow);
-  for (let i = 0; i < 8; i++) {
-    const t = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.9, 0.3),
-      new THREE.MeshStandardMaterial({ color:0x556677, roughness:0.6 }));
-    t.position.set(-1.75 + i*0.5, 0, 0);
-    panelGroup.add(t);
-  }
-  interactables.push({
-    pos: new THREE.Vector3(0, 1.6, -10.8),
-    label: 'Энергосеть', radius: 2.4,
-    action: () => openPuzzle('power')
-  });
+  // Панели ПЕРЕД дверями (в доступной зоне)
+  createPanel(new THREE.Vector3(0, 1.6, -4.5), 0x1a3a5a, 'power');
+  interactables.push({ pos: new THREE.Vector3(0, 1.6, -3.5), radius: 2.4,
+    action: () => openPuzzle('power') });
 
-  // Панель навигации
-  const navPanel = new THREE.Group();
-  navPanel.position.set(4, 1.6, 12);
-  scene.add(navPanel);
-  const navGlow = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.4),
-    new THREE.MeshBasicMaterial({ color:0x2a1a5a, transparent:true, opacity:0.7 }));
-  navGlow.position.set(0, 0, -0.16);
-  navPanel.add(navGlow);
-  for (let i = 0; i < 3; i++) {
-    const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.15, 16),
-      new THREE.MeshStandardMaterial({ color:0x556677 }));
-    btn.rotation.x = Math.PI/2;
-    btn.position.set(-1 + i, 0, 0);
-    navPanel.add(btn);
-  }
-  interactables.push({
-    pos: new THREE.Vector3(4, 1.6, 10.8),
-    label: 'Навигация', radius: 2.4,
-    action: () => openPuzzle('nav')
-  });
+  createPanel(new THREE.Vector3(4, 1.6, 7.5), 0x2a1a5a, 'nav');
+  interactables.push({ pos: new THREE.Vector3(4, 1.6, 6.5), radius: 2.4,
+    action: () => openPuzzle('nav') });
 
-  // Капитан Пит
+  createPanel(new THREE.Vector3(-4, 1.6, 7.5), 0x1a5a3a, 'med');
+  interactables.push({ pos: new THREE.Vector3(-4, 1.6, 6.5), radius: 2.4,
+    action: () => openPuzzle('med') });
+
   const captain = buildCaptain();
   captain.position.set(0, 0, 2);
   scene.add(captain);
-  interactables.push({
-    pos: new THREE.Vector3(0, 1.6, 3.2),
-    label: 'Поговорить с капитаном', radius: 2.6,
-    action: () => startDialog()
-  });
+  window._captain = captain;
+  interactables.push({ pos: new THREE.Vector3(0, 1.6, 3.2), radius: 2.6,
+    action: () => startDialog() });
+}
+
+function createPanel(pos, glowColor, systemKey) {
+  const g = new THREE.Group();
+  g.position.copy(pos);
+  scene.add(g);
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.6),
+    new THREE.MeshBasicMaterial({ color:glowColor, transparent:true, opacity:0.7 }));
+  glow.position.set(0, 0, -0.16);
+  g.add(glow);
+  pulseObjects.push({ mesh: glow, system: systemKey, baseOpacity: 0.7 });
+  for (let i = 0; i < 3; i++) {
+    const btn = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.2),
+      new THREE.MeshStandardMaterial({ color:0x556677 }));
+    btn.position.set(-1 + i, 0, 0);
+    g.add(btn);
+  }
 }
 
 function makeDoor(x, z, w, d, color) {
@@ -370,6 +454,43 @@ function buildCaptain() {
   return g;
 }
 
+// ================= ПУЛЬСАЦИЯ / КАПИТАН =================
+function updatePulse(now) {
+  const t = now / 1000;
+  for (const p of pulseObjects) {
+    if (systems[p.system]) { p.mesh.material.opacity = 0.25; continue; }
+    p.mesh.material.opacity = p.baseOpacity + Math.sin(t * 2) * 0.2;
+  }
+  if (window._captain) {
+    const dx = camera.position.x - window._captain.position.x;
+    const dz = camera.position.z - window._captain.position.z;
+    window._captain.rotation.y = Math.atan2(dx, dz);
+  }
+}
+
+// ================= УКАЗАТЕЛЬ =================
+function updateArrow() {
+  const arrow = document.getElementById('arrow');
+  const remaining = [];
+  if (!systems.power) remaining.push(new THREE.Vector3(0, 0, -4.5));
+  if (!systems.nav)   remaining.push(new THREE.Vector3(4, 0, 7.5));
+  if (!systems.med)   remaining.push(new THREE.Vector3(-4, 0, 7.5));
+  if (remaining.length === 0) { arrow.style.display = 'none'; return; }
+
+  let best = null, bestD = Infinity;
+  for (const r of remaining) {
+    const d = Math.hypot(camera.position.x - r.x, camera.position.z - r.z);
+    if (d < bestD) { bestD = d; best = r; }
+  }
+  if (!best || bestD < 3) { arrow.style.display = 'none'; return; }
+
+  const angleToTarget = Math.atan2(best.x - camera.position.x, best.z - camera.position.z);
+  const rel = angleToTarget - (yaw + Math.PI);
+  const deg = rel * 180 / Math.PI;
+  arrow.style.display = 'block';
+  arrow.style.transform = `translateX(-50%) rotate(${deg}deg)`;
+}
+
 // ================= ИГРОК =================
 function updatePlayer(dt) {
   const speed = 3.5;
@@ -381,16 +502,13 @@ function updatePlayer(dt) {
 
   let nx = camera.position.x + dx;
   let nz = camera.position.z + dz;
-
   const r = 0.35;
 
-  // Проверка коллизий по осям отдельно (скольжение вдоль стен)
   for (const c of colliders) {
     const overlapX = (nx + r > c.x1) && (nx - r < c.x2);
     const overlapZ = (nz + r > c.z1) && (nz - r < c.z2);
     if (overlapX && overlapZ) {
-      const tryX = nx;
-      const tryZ = camera.position.z;
+      const tryX = nx, tryZ = camera.position.z;
       const okX = !(tryX + r > c.x1 && tryX - r < c.x2 && tryZ + r > c.z1 && tryZ - r < c.z2);
       const okZ = !(camera.position.x + r > c.x1 && camera.position.x - r < c.x2 && nz + r > c.z1 && nz - r < c.z2);
       if (okX) { nz = tryZ; }
@@ -400,18 +518,17 @@ function updatePlayer(dt) {
     }
   }
 
-  // Антизастревание: если игрок внутри коллайдера — вытолкнуть
   for (const c of colliders) {
     if (nx + r > c.x1 && nx - r < c.x2 && nz + r > c.z1 && nz - r < c.z2) {
-      const pushLeft   = Math.abs(nx + r - c.x1);
-      const pushRight  = Math.abs(c.x2 - (nx - r));
-      const pushTop    = Math.abs(nz + r - c.z1);
-      const pushBottom = Math.abs(c.z2 - (nz - r));
-      const minPush = Math.min(pushLeft, pushRight, pushTop, pushBottom);
-      if (minPush === pushLeft)   nx = c.x1 - r - 0.01;
-      else if (minPush === pushRight)  nx = c.x2 + r + 0.01;
-      else if (minPush === pushTop)    nz = c.z1 - r - 0.01;
-      else                             nz = c.z2 + r + 0.01;
+      const pL = Math.abs(nx + r - c.x1);
+      const pR = Math.abs(c.x2 - (nx - r));
+      const pT = Math.abs(nz + r - c.z1);
+      const pB = Math.abs(c.z2 - (nz - r));
+      const m = Math.min(pL, pR, pT, pB);
+      if (m === pL) nx = c.x1 - r - 0.01;
+      else if (m === pR) nx = c.x2 + r + 0.01;
+      else if (m === pT) nz = c.z1 - r - 0.01;
+      else nz = c.z2 + r + 0.01;
     }
   }
 
@@ -506,21 +623,16 @@ function startDialog(isIntro = false) {
   if (isIntro) {
     lines = [
       'Экипаж, доложить обстановку! Мы упали на неизвестную планету...',
-      'Энергосеть повреждена, навигация сломана. Без них не взлететь.',
-      'Осмотрись: в северном отсеке — энергосеть, в юго-восточном — навигация.',
-      'Почини их — и мы попробуем уйти отсюда. Действуй!'
+      'Три системы повреждены: энергосеть, навигация и медблок.',
+      'Стрелка внизу подскажет, куда идти. Почини всё — и мы взлетим!'
     ];
-  } else if (systems.power && systems.nav) {
-    lines = [
-      'Обе системы в строю! Ты справился, курсант.',
-      'Энергия и навигация восстановлены. Готовимся к взлёту!'
-    ];
-  } else if (!systems.power && !systems.nav) {
-    lines = ['С чего начнём? Энергосеть — север, навигация — юго-восток.'];
-  } else if (systems.power) {
-    lines = ['Энергосеть работает! Осталась навигация — юго-восточный отсек.'];
+  } else if (systems.power && systems.nav && systems.med) {
+    lines = ['Все системы в строю! Ты справился, курсант. Готовимся к взлёту!'];
+  } else if (solvedCount === 0) {
+    lines = ['С чего начнём? Следуй за зелёной стрелкой.'];
   } else {
-    lines = ['Навигация работает! Осталась энергосеть — северный отсек.'];
+    const left = 3 - solvedCount;
+    lines = ['Осталось систем: ' + left + '. Следуй за стрелкой!'];
   }
   dialogQueue = lines; dialogIndex = 0;
   document.getElementById('dialog').style.display = 'flex';
@@ -532,6 +644,7 @@ function showDialogLine() {
     (dialogIndex < dialogQueue.length - 1) ? 'Далее' : 'Закрыть';
 }
 document.getElementById('dialogNext').addEventListener('click', () => {
+  sfx.click();
   if (dialogIndex < dialogQueue.length - 1) { dialogIndex++; showDialogLine(); }
   else document.getElementById('dialog').style.display = 'none';
 });
@@ -539,10 +652,11 @@ document.getElementById('dialogNext').addEventListener('click', () => {
 // ================= МИНИ-ИГРЫ =================
 function setupPuzzleUI() {
   document.getElementById('puzzleCheck').addEventListener('click', checkPuzzle);
-  document.getElementById('puzzleClose').addEventListener('click', closePuzzle);
+  document.getElementById('puzzleClose').addEventListener('click', () => { sfx.click(); closePuzzle(); });
 }
 
 function openPuzzle(type) {
+  sfx.click();
   currentPuzzle = type;
   selectedOption = null;
   const title = document.getElementById('puzzleTitle');
@@ -552,22 +666,43 @@ function openPuzzle(type) {
   const msg = document.getElementById('puzzleMsg');
   msg.textContent = '';
 
+  const bank = taskBank[type];
+  currentTask = bank[Math.floor(Math.random() * bank.length)];
+
   if (type === 'power') {
-    if (systems.power) msg.textContent = 'Система уже починена.';
     title.textContent = 'ЭНЕРГОСЕТЬ';
-    task.innerHTML = 'Подай на энергосеть число <b>173</b> в двоичном виде (8 бит).';
+    task.innerHTML = currentTask.task;
     bitsRow.style.display = 'flex';
     bitsBtns.style.display = 'flex';
-    for (let i = 0; i < 8; i++) bits[i] = 0;
     renderBits();
   } else if (type === 'nav') {
-    if (systems.nav) msg.textContent = 'Система уже починена.';
     title.textContent = 'НАВИГАЦИЯ';
-    task.innerHTML = 'Функция <b>F = ¬x ∧ y ∨ x ∧ ¬z</b>.<br>Выбери правильную таблицу истинности:';
+    task.innerHTML = currentTask.task;
     bitsRow.style.display = 'block';
     bitsBtns.style.display = 'none';
     renderLogicOptions();
+  } else if (type === 'med') {
+    title.textContent = 'МЕДБЛОК';
+    task.innerHTML = currentTask.task + '<br><br>Введи ответ:';
+    bitsRow.style.display = 'none';
+    bitsBtns.style.display = 'flex';
+    // Показать поле ввода
+    if (!document.getElementById('numberInput')) {
+      const inp = document.createElement('input');
+      inp.id = 'numberInput';
+      inp.type = 'number';
+      inp.inputMode = 'numeric';
+      bitsRow.parentNode.insertBefore(inp, bitsRow);
+    }
+    document.getElementById('numberInput').value = '';
+    document.getElementById('numberInput').style.display = 'block';
   }
+
+  if (type !== 'med') {
+    const inp = document.getElementById('numberInput');
+    if (inp) inp.style.display = 'none';
+  }
+
   document.getElementById('puzzle').style.display = 'flex';
   document.getElementById('interactBtn').classList.add('hidden');
 }
@@ -577,46 +712,38 @@ function closePuzzle() {
   currentPuzzle = null;
 }
 
+let currentBits = [0,0,0,0,0,0,0,0];
 function renderBits() {
+  currentBits = [0,0,0,0,0,0,0,0];
   const bitsRow = document.getElementById('bitsRow');
   bitsRow.innerHTML = '';
   for (let i = 0; i < 8; i++) {
     const el = document.createElement('div');
-    el.className = 'bit' + (bits[i] ? ' on' : '');
-    el.textContent = bits[i];
+    el.className = 'bit';
+    el.textContent = '0';
     el.addEventListener('click', () => {
-      if (systems.power) return;
-      bits[i] = bits[i] ? 0 : 1;
-      el.textContent = bits[i];
-      el.classList.toggle('on', bits[i] === 1);
+      sfx.click();
+      currentBits[i] = currentBits[i] ? 0 : 1;
+      el.textContent = currentBits[i];
+      el.classList.toggle('on', currentBits[i] === 1);
     });
     bitsRow.appendChild(el);
   }
 }
 
-const correctTruthTable = [0,0,1,1,1,0,1,0];
-const logicOptions = [
-  [0,0,1,1,1,0,1,0],
-  [0,1,1,0,1,0,1,0],
-  [1,1,0,0,0,1,0,1]
-];
-
 function renderLogicOptions() {
   const bitsRow = document.getElementById('bitsRow');
-  bitsRow.style.display = 'block';
   bitsRow.innerHTML = '<div class="options" id="optionsContainer"></div>';
   const container = document.getElementById('optionsContainer');
   const combos = ['000','001','010','011','100','101','110','111'];
-  logicOptions.forEach((opt, idx) => {
+  currentTask.options.forEach((opt, idx) => {
     const div = document.createElement('div');
     div.className = 'option';
     let html = '<b>Вариант ' + (idx+1) + '</b><br>x y z | F<br>';
-    for (let i = 0; i < 8; i++) {
-      html += combos[i].split('').join(' ') + ' | ' + opt[i] + '<br>';
-    }
+    for (let i = 0; i < 8; i++) html += combos[i].split('').join(' ') + ' | ' + opt[i] + '<br>';
     div.innerHTML = html;
     div.addEventListener('click', () => {
-      if (systems.nav) return;
+      sfx.click();
       document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
       div.classList.add('selected');
       selectedOption = idx;
@@ -628,37 +755,53 @@ function renderLogicOptions() {
 function checkPuzzle() {
   const msg = document.getElementById('puzzleMsg');
   if (currentPuzzle === 'power') {
-    const value = parseInt(bits.join(''), 2);
-    if (value === 173) {
+    const value = parseInt(currentBits.join(''), 2);
+    if (value === currentTask.correct) {
       msg.style.color = '#44ff88';
       msg.textContent = '✅ Верно! Энергосеть починена.';
-      systems.power = true;
-      openDoor('power');
-      updateProgress();
-      setTimeout(closePuzzle, 1200);
+      sfx.ok();
+      solveSystem('power');
     } else {
       msg.style.color = '#ff6666';
-      msg.textContent = '❌ Неверно: ' + bits.join('') + ' = ' + value + '. Нужно 173.';
+      msg.textContent = '❌ Неверно: ' + currentBits.join('') + ' = ' + value + '. Нужно ' + currentTask.correct + '.';
+      sfx.bad();
     }
   } else if (currentPuzzle === 'nav') {
-    if (selectedOption === null) {
-      msg.style.color = '#ffaa44';
-      msg.textContent = 'Выбери вариант.';
-      return;
-    }
-    const isCorrect = logicOptions[selectedOption].every((v, i) => v === correctTruthTable[i]);
-    if (isCorrect) {
+    if (selectedOption === null) { msg.style.color = '#ffaa44'; msg.textContent = 'Выбери вариант.'; return; }
+    if (selectedOption === currentTask.correct) {
       msg.style.color = '#44ff88';
       msg.textContent = '✅ Верно! Навигация починена.';
-      systems.nav = true;
-      openDoor('nav');
-      updateProgress();
-      setTimeout(closePuzzle, 1200);
+      sfx.ok();
+      solveSystem('nav');
     } else {
       msg.style.color = '#ff6666';
       msg.textContent = '❌ Неверно. Проверь таблицу истинности.';
+      sfx.bad();
+    }
+  } else if (currentPuzzle === 'med') {
+    const inp = document.getElementById('numberInput');
+    const val = parseInt(inp.value, 10);
+    if (val === currentTask.answer) {
+      msg.style.color = '#44ff88';
+      msg.textContent = '✅ Верно! Медблок починен.';
+      sfx.ok();
+      solveSystem('med');
+    } else {
+      msg.style.color = '#ff6666';
+      msg.textContent = '❌ Неверно. Подсказка: ' + currentTask.hint;
+      sfx.bad();
     }
   }
+}
+
+function solveSystem(name) {
+  if (systems[name]) return;
+  systems[name] = true;
+  solvedCount++;
+  openDoor(name);
+  updateProgress();
+  setTimeout(closePuzzle, 1200);
+  if (solvedCount === 3) setTimeout(showWin, 1600);
 }
 
 function openDoor(name) {
@@ -667,15 +810,26 @@ function openDoor(name) {
   d.mesh.visible = false;
   const idx = colliders.indexOf(d);
   if (idx !== -1) colliders.splice(idx, 1);
+  sfx.door();
 }
 
 function updateProgress() {
-  const el = document.getElementById('progress');
-  el.textContent = 'Системы: энергосеть ' + (systems.power ? '✔' : '✖') +
-                   ' · навигация ' + (systems.nav ? '✔' : '✖');
-  if (systems.power && systems.nav) {
-    setTimeout(() => { if (!dialogQueue.length) startDialog(); }, 1500);
-  }
+  document.getElementById('progress').textContent = 'Системы: ' + solvedCount + ' / 3';
+}
+
+// ================= ПОБЕДА =================
+function setupWinScreen() {
+  document.getElementById('winBtn').addEventListener('click', () => location.reload());
+}
+function showWin() {
+  sfx.win();
+  const elapsed = Math.floor((Date.now() - gameStartTime) / 1000);
+  const min = Math.floor(elapsed / 60), sec = elapsed % 60;
+  document.getElementById('winStats').innerHTML =
+    'Решено задач: <b>3</b><br>' +
+    'Время: <b>' + min + ' мин ' + sec + ' сек</b><br><br>' +
+    'Ты подготовился к ЕГЭ и спас экипаж!';
+  document.getElementById('winScreen').style.display = 'flex';
 }
 </script>
 </body>

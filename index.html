@@ -136,45 +136,72 @@ document.getElementById('backBtn').addEventListener('click', () => {
 });
 
 function initGame() {
-  // ===== Сцена =====
+  // ===== Рендер =====
   renderer = new THREE.WebGLRenderer({ antialias: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.3;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
   document.getElementById('scene').appendChild(renderer.domElement);
 
+  // ===== Сцена =====
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x05080f);
-  scene.fog = new THREE.Fog(0x05080f, 5, 25);
+  scene.background = new THREE.Color(0x0a1220);
+  scene.fog = new THREE.Fog(0x0a1220, 12, 40);
 
   camera = new THREE.PerspectiveCamera(70, window.innerWidth/window.innerHeight, 0.1, 100);
   camera.position.set(0, 1.6, 4);
 
-  scene.add(new THREE.AmbientLight(0x334466, 1.2));
-  lamp = new THREE.PointLight(0x66ccff, 2, 20);
-  lamp.position.set(0, 3, 0);
+  // ===== Свет =====
+  // Заполняющий свет — ярче и нейтральнее
+  scene.add(new THREE.AmbientLight(0x8899bb, 2.2));
+
+  // Основная лампа сверху
+  lamp = new THREE.PointLight(0x88ddff, 6, 30);
+  lamp.position.set(0, 3.2, -1);
   scene.add(lamp);
 
-  // Пол и стена
+  // Лампа у панели — подсвечивает тумблеры
+  const panelLight = new THREE.PointLight(0x66ccff, 4, 15);
+  panelLight.position.set(0, 2.2, -2.5);
+  scene.add(panelLight);
+
+  // Тёплая лампа сзади для объёма
+  const backLight = new THREE.PointLight(0xffaa66, 2, 20);
+  backLight.position.set(2, 2, 3);
+  scene.add(backLight);
+
+  // ===== Пол и стена =====
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(12, 12),
-    new THREE.MeshStandardMaterial({ color:0x1a2230, roughness:0.9 })
+    new THREE.MeshStandardMaterial({ color:0x3a4a60, roughness:0.7, metalness:0.2 })
   );
   floor.rotation.x = -Math.PI/2;
   scene.add(floor);
 
   const wall = new THREE.Mesh(
     new THREE.BoxGeometry(12, 4, 0.3),
-    new THREE.MeshStandardMaterial({ color:0x141b28, roughness:0.8 })
+    new THREE.MeshStandardMaterial({ color:0x2a3a50, roughness:0.6, metalness:0.3 })
   );
   wall.position.set(0, 2, -4);
   scene.add(wall);
 
-  // Панель тумблеров
+  // ===== Панель тумблеров =====
   onMat  = new THREE.MeshStandardMaterial({ color:0x44ff88, emissive:0x116622, emissiveIntensity:1 });
-  offMat = new THREE.MeshStandardMaterial({ color:0x334455, roughness:0.6 });
+  offMat = new THREE.MeshStandardMaterial({ color:0x556677, roughness:0.6 });
+
   const panelGroup = new THREE.Group();
   panelGroup.position.set(0, 1.6, -3.7);
   scene.add(panelGroup);
+
+  // Подсветка панели (не зависит от света)
+  const panelGlow = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.6, 1.6),
+    new THREE.MeshBasicMaterial({ color:0x1a3a5a, transparent:true, opacity:0.6 })
+  );
+  panelGlow.position.set(0, 0, -0.16);
+  panelGroup.add(panelGlow);
 
   for (let i = 0; i < 8; i++) {
     const t = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.9, 0.3), offMat.clone());
@@ -184,7 +211,7 @@ function initGame() {
     toggles.push(t);
   }
 
-  // ===== Тач-управление =====
+  // ===== Тач-управление: джойстик =====
   const joy = document.getElementById('joy');
   const knob = document.getElementById('joyKnob');
 
@@ -215,7 +242,7 @@ function initGame() {
   joy.addEventListener('touchend', resetJoy);
   joy.addEventListener('touchcancel', resetJoy);
 
-  // Свайп камеры
+  // ===== Свайп камеры =====
   const look = document.getElementById('look');
   let lookId = null, lastX = 0, lastY = 0;
   look.addEventListener('touchstart', e => {
@@ -236,7 +263,7 @@ function initGame() {
   }, { passive:false });
   look.addEventListener('touchend', () => { lookId = null; });
 
-  // Тап по тумблеру
+  // ===== Тап по тумблеру =====
   const dom = renderer.domElement;
   dom.addEventListener('pointerdown', e => {
     if (e.target !== dom) return;
@@ -252,7 +279,7 @@ function initGame() {
     }
   });
 
-  // Проверка
+  // ===== Проверка ответа =====
   const msg = document.getElementById('msg');
   document.getElementById('checkBtn').addEventListener('click', () => {
     const value = parseInt(bits.join(''), 2);
@@ -269,18 +296,19 @@ function initGame() {
     setTimeout(() => { msg.style.display = 'none'; }, 3000);
   });
 
-  // Ресайз
+  // ===== Ресайз =====
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
-  // Цикл
+  // ===== Цикл =====
   let last = performance.now();
   function animate(now) {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
+
     // Движение
     const speed = 3.5;
     const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
@@ -293,6 +321,7 @@ function initGame() {
     camera.rotation.order = 'YXZ';
     camera.rotation.y = yaw;
     camera.rotation.x = pitch;
+
     renderer.render(scene, camera);
     requestAnimationFrame(animate);
   }

@@ -22,16 +22,13 @@
   }
   #playBtn:active { transform:scale(0.96); }
 
-  /* ===== Заглушка «поверни телефон» ===== */
+  /* ===== Заглушка «поверни телефон» (скрыта по умолчанию) ===== */
   #rotateOverlay {
     position:fixed; inset:0; z-index:200; display:none;
     flex-direction:column; align-items:center; justify-content:center;
     background:#05080f; color:#9fe8ff; text-align:center; padding:24px;
   }
   #rotateOverlay .icon { font-size:48px; margin-bottom:16px; }
-  @media (orientation: portrait) {
-    #rotateOverlay { display:flex; }
-  }
 
   /* ===== Игра ===== */
   #game { position:fixed; inset:0; display:none; }
@@ -92,7 +89,7 @@
 </head>
 <body>
 
-<!-- Заглушка «поверни телефон» (портретная ориентация) -->
+<!-- Заглушка «поверни телефон» (появляется только после нажатия «Играть») -->
 <div id="rotateOverlay">
   <div class="icon">📱↻</div>
   <div>Поверни телефон горизонтально,<br>чтобы начать игру</div>
@@ -137,6 +134,7 @@ if (typeof THREE === 'undefined') {
 
 // ===== Состояние =====
 let gameStarted = false;
+let wantsToPlay = false;
 let renderer, scene, camera, lamp;
 let yaw = 0, pitch = 0;
 let joyVector = { x:0, y:0 };
@@ -158,28 +156,47 @@ let puzzleSolved = false;
 
 // ===== Запуск =====
 document.getElementById('playBtn').addEventListener('click', () => {
-  // Проверка ориентации
+  wantsToPlay = true;
   if (window.innerHeight > window.innerWidth) {
-    // Портрет — не запускаем, покажем заглушку (CSS уже её показал)
+    // Портрет — показываем заглушку, игру не запускаем
+    document.getElementById('rotateOverlay').style.display = 'flex';
     return;
   }
+  startGame();
+});
+
+function startGame() {
+  document.getElementById('rotateOverlay').style.display = 'none';
   document.getElementById('startScreen').style.display = 'none';
   document.getElementById('game').style.display = 'block';
   if (!gameStarted) {
     initGame();
     gameStarted = true;
   }
-});
+}
 
-// Если пользователь повернул телефон во время игры в портрет — просто прячем игру
+// ===== Реакция на поворот экрана =====
 window.addEventListener('resize', () => {
-  if (!gameStarted) return;
   const isPortrait = window.innerHeight > window.innerWidth;
-  document.getElementById('game').style.display = isPortrait ? 'none' : 'block';
-  if (renderer && camera) {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+
+  // Если ещё не нажали «Играть» — ничего не трогаем
+  if (!wantsToPlay) return;
+
+  if (isPortrait) {
+    document.getElementById('rotateOverlay').style.display = 'flex';
+    document.getElementById('game').style.display = 'none';
+  } else {
+    document.getElementById('rotateOverlay').style.display = 'none';
+    if (!gameStarted) {
+      startGame();
+    } else {
+      document.getElementById('game').style.display = 'block';
+    }
+    if (renderer && camera) {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
   }
 });
 
@@ -228,7 +245,7 @@ function initGame() {
   wall.position.set(0, 2, -4);
   scene.add(wall);
 
-  // ===== Панель (3D-подсказка, что тут можно взаимодействовать) =====
+  // ===== Панель =====
   const panelGroup = new THREE.Group();
   panelGroup.position.copy(panelPos);
   scene.add(panelGroup);
@@ -274,7 +291,6 @@ function initGame() {
       msg.textContent = '✅ Верно! Система починена.';
       puzzleSolved = true;
       lamp.color.set(0x66ff99);
-      // Подсветить 3D-панель зелёным
       toggles3D.forEach(t => t.material.color.set(0x44ff88));
       setTimeout(() => {
         closePuzzle();
@@ -353,8 +369,9 @@ function initGame() {
     openPuzzle();
   });
 
-  // ===== Ресайз =====
+  // ===== Ресайз рендера =====
   window.addEventListener('resize', () => {
+    if (!renderer || !camera) return;
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -375,7 +392,7 @@ function initGame() {
     camera.position.x = Math.max(-5, Math.min(5, camera.position.x));
     camera.position.z = Math.max(-3.2, Math.min(5, camera.position.z));
 
-    // Прыжок (вертикаль)
+    // Прыжок
     verticalVel += GRAVITY * dt;
     playerY += verticalVel * dt;
     if (playerY < GROUND_Y) { playerY = GROUND_Y; verticalVel = 0; }
@@ -386,7 +403,7 @@ function initGame() {
     camera.rotation.y = yaw;
     camera.rotation.x = pitch;
 
-    // Проверка близости к панели → показать/скрыть кнопку «Взаимодействовать»
+    // Близость к панели
     const dist = Math.hypot(camera.position.x - panelPos.x, camera.position.z - panelPos.z);
     nearPanel = dist < 2.2;
     const ib = document.getElementById('interactBtn');
@@ -409,7 +426,6 @@ function openPuzzle() {
 }
 function closePuzzle() {
   document.getElementById('puzzle').style.display = 'none';
-  // Не показываем кнопку сразу — пусть цикл решит
 }
 </script>
 </body>

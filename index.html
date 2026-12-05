@@ -3,23 +3,42 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Космический ремонт — Энергосеть</title>
+<title>Космический ремонт</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { width:100%; height:100%; overflow:hidden; background:#000; font-family:system-ui,sans-serif; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#05080f; font-family:system-ui,sans-serif; color:#cfe8ff; }
+
+  /* ===== Стартовый экран ===== */
+  #startScreen {
+    position:fixed; inset:0; z-index:100; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; padding:24px;
+    background:radial-gradient(circle at 50% 30%, #10243a 0%, #05080f 70%);
+  }
+  #startScreen h1 { font-size:26px; margin-bottom:10px; color:#9fe8ff; letter-spacing:1px; }
+  #startScreen p  { font-size:14px; color:#7aa8c4; max-width:340px; margin-bottom:24px; line-height:1.5; }
+  #playBtn {
+    padding:16px 48px; font-size:20px; font-weight:700; color:#fff;
+    background:linear-gradient(135deg,#1e88e5,#0d47a1); border:none;
+    border-radius:14px; box-shadow:0 0 24px rgba(30,136,229,0.5);
+    min-width:44px; min-height:44px;
+  }
+  #playBtn:active { transform:scale(0.96); }
+  #infoBlock { margin-top:28px; font-size:12px; color:#5a7a92; max-width:320px; line-height:1.6; }
+  #infoBlock b { color:#9fe8ff; }
+
+  /* ===== Игра ===== */
+  #game { position:fixed; inset:0; display:none; }
   #scene { position:fixed; inset:0; }
   canvas { display:block; }
 
-  /* Оверлей с заданием */
   #task {
     position:fixed; top:10px; left:50%; transform:translateX(-50%);
     background:rgba(10,20,40,0.85); color:#9fe8ff; padding:10px 16px;
     border:1px solid #2a6f8f; border-radius:10px; font-size:14px;
-    max-width:90vw; text-align:center; z-index:10; backdrop-filter:blur(4px);
+    max-width:90vw; text-align:center; z-index:10;
   }
   #task b { color:#fff; }
 
-  /* Джойстик */
   #joy {
     position:fixed; left:20px; bottom:20px; width:120px; height:120px;
     border-radius:50%; background:rgba(255,255,255,0.08);
@@ -29,223 +48,256 @@
     position:absolute; left:40px; top:40px; width:40px; height:40px;
     border-radius:50%; background:rgba(120,200,255,0.6);
   }
-
-  /* Зона свайпа камеры */
   #look { position:fixed; right:0; top:0; width:55%; height:100%; z-index:5; touch-action:none; }
-
-  /* Кнопка проверки */
   #checkBtn {
     position:fixed; right:20px; bottom:20px; padding:14px 22px;
     background:#1e88e5; color:#fff; border:none; border-radius:12px;
     font-size:16px; font-weight:600; z-index:10; min-width:44px; min-height:44px;
   }
   #checkBtn:active { background:#1565c0; }
-
   #msg {
     position:fixed; top:50%; left:50%; transform:translate(-50%,-50%);
     padding:18px 26px; border-radius:14px; font-size:18px; font-weight:600;
-    z-index:20; display:none; text-align:center;
+    z-index:20; display:none; text-align:center; white-space:pre-line;
   }
   .ok { background:rgba(30,180,90,0.95); color:#fff; }
   .bad { background:rgba(200,50,50,0.95); color:#fff; }
-
   #hint { position:fixed; left:50%; bottom:90px; transform:translateX(-50%);
     color:#6fb; font-size:12px; z-index:10; text-align:center; }
+  #backBtn {
+    position:fixed; top:10px; left:10px; z-index:10; padding:10px 16px;
+    background:rgba(255,255,255,0.1); color:#9fe8ff; border:1px solid #2a6f8f;
+    border-radius:10px; font-size:14px; min-width:44px; min-height:44px;
+  }
 </style>
 </head>
 <body>
-<div id="scene"></div>
-<div id="task">Подай на энергосеть число <b>173</b> в двоичном виде (8 бит).</div>
-<div id="hint">Тап по тумблеру — переключить</div>
-<div id="joy"><div id="joyKnob"></div></div>
-<div id="look"></div>
-<button id="checkBtn">Проверить</button>
-<div id="msg"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<!-- ===== Стартовый экран ===== -->
+<div id="startScreen">
+  <h1>КОСМИЧЕСКИЙ РЕМОНТ</h1>
+  <p>Твой корабль потерпел крушение на неизведанной планете. Капитан Пит и экипаж ждут помощи. Почини системы корабля — и решай задачи ЕГЭ по информатике в игровой форме.</p>
+  <button id="playBtn">▶ Играть</button>
+  <div id="infoBlock">
+    <b>О проекте:</b> школьный проект «Можно ли сделать игру полезной».<br>
+    Механики: двоичный код, логика, кодирование, алгоритмы.<br>
+    Управление: джойстик слева, свайп справа — камера.
+  </div>
+</div>
+
+<!-- ===== Игра ===== -->
+<div id="game">
+  <div id="scene"></div>
+  <div id="task">Подай на энергосеть число <b>173</b> в двоичном виде (8 бит).</div>
+  <div id="hint">Тап по тумблеру — переключить</div>
+  <div id="joy"><div id="joyKnob"></div></div>
+  <div id="look"></div>
+  <button id="checkBtn">Проверить</button>
+  <button id="backBtn">← Меню</button>
+  <div id="msg"></div>
+</div>
+
+<!-- Three.js с проверкой загрузки -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"
+        onerror="alert('Не загрузился Three.js. Проверь интернет или CDN.')"></script>
+
 <script>
-// ===== Сцена =====
-const renderer = new THREE.WebGLRenderer({ antialias: false });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
-document.getElementById('scene').appendChild(renderer.domElement);
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x05080f);
-scene.fog = new THREE.Fog(0x05080f, 5, 25);
-
-const camera = new THREE.PerspectiveCamera(70, window.innerWidth/window.innerHeight, 0.1, 100);
-camera.position.set(0, 1.6, 4);
-
-// Свет
-scene.add(new THREE.AmbientLight(0x334466, 1.2));
-const lamp = new THREE.PointLight(0x66ccff, 2, 20);
-lamp.position.set(0, 3, 0);
-scene.add(lamp);
-
-// Пол и стены отсека
-const floorGeo = new THREE.PlaneGeometry(12, 12);
-const floorMat = new THREE.MeshStandardMaterial({ color:0x1a2230, roughness:0.9 });
-const floor = new THREE.Mesh(floorGeo, floorMat);
-floor.rotation.x = -Math.PI/2;
-scene.add(floor);
-
-// Стена с панелью (перед нами)
-const wallGeo = new THREE.BoxGeometry(12, 4, 0.3);
-const wallMat = new THREE.MeshStandardMaterial({ color:0x141b28, roughness:0.8 });
-const wall = new THREE.Mesh(wallGeo, wallMat);
-wall.position.set(0, 2, -4);
-scene.add(wall);
-
-// ===== Панель из 8 тумблеров =====
-const toggles = [];
-const bits = [0,0,0,0,0,0,0,0]; // старший бит слева
-const toggleGeo = new THREE.BoxGeometry(0.5, 0.9, 0.3);
-const onMat  = new THREE.MeshStandardMaterial({ color:0x44ff88, emissive:0x116622, emissiveIntensity:1 });
-const offMat = new THREE.MeshStandardMaterial({ color:0x334455, roughness:0.6 });
-
-const panelGroup = new THREE.Group();
-panelGroup.position.set(0, 1.6, -3.7);
-scene.add(panelGroup);
-
-for (let i = 0; i < 8; i++) {
-  const t = new THREE.Mesh(toggleGeo, offMat.clone());
-  t.position.set(-1.75 + i*0.5, 0, 0);
-  t.userData = { bitIndex: i, on: false };
-  panelGroup.add(t);
-  toggles.push(t);
+// ===== Проверка, что Three.js загрузился =====
+if (typeof THREE === 'undefined') {
+  document.getElementById('playBtn').textContent = 'Ошибка: Three.js не загружен';
+  document.getElementById('playBtn').style.background = '#b33';
+  throw new Error('THREE is not defined');
 }
 
-// ===== Тач-управление: джойстик =====
-const joy = document.getElementById('joy');
-const knob = document.getElementById('joyKnob');
+// ===== Запуск игры по кнопке =====
+let gameStarted = false;
+let renderer, scene, camera, lamp;
+const toggles = [];
+const bits = [0,0,0,0,0,0,0,0];
+let onMat, offMat;
+let yaw = 0, pitch = 0;
 let joyVector = { x:0, y:0 };
 let joyActive = false, joyStart = { x:0, y:0 };
-
-joy.addEventListener('touchstart', e => {
-  joyActive = true;
-  const r = joy.getBoundingClientRect();
-  joyStart = { x: r.left + r.width/2, y: r.top + r.height/2 };
-  e.preventDefault();
-}, { passive:false });
-
-joy.addEventListener('touchmove', e => {
-  if (!joyActive) return;
-  const t = e.touches[0];
-  let dx = t.clientX - joyStart.x;
-  let dy = t.clientY - joyStart.y;
-  const max = 40;
-  const len = Math.hypot(dx, dy) || 1;
-  if (len > max) { dx = dx/len*max; dy = dy/len*max; }
-  knob.style.left = (40 + dx) + 'px';
-  knob.style.top  = (40 + dy) + 'px';
-  joyVector = { x: dx/max, y: dy/max };
-  e.preventDefault();
-}, { passive:false });
-
-const resetJoy = () => {
-  joyActive = false; joyVector = { x:0, y:0 };
-  knob.style.left = '40px'; knob.style.top = '40px';
-};
-joy.addEventListener('touchend', resetJoy);
-joy.addEventListener('touchcancel', resetJoy);
-
-// ===== Свайп для поворота камеры =====
-const look = document.getElementById('look');
-let lookId = null, lastX = 0, lastY = 0;
-let yaw = 0, pitch = 0;
-
-look.addEventListener('touchstart', e => {
-  const t = e.changedTouches[0];
-  lookId = t.identifier; lastX = t.clientX; lastY = t.clientY;
-  e.preventDefault();
-}, { passive:false });
-
-look.addEventListener('touchmove', e => {
-  for (const t of e.changedTouches) {
-    if (t.identifier === lookId) {
-      yaw   -= (t.clientX - lastX) * 0.005;
-      pitch -= (t.clientY - lastY) * 0.005;
-      pitch = Math.max(-1.2, Math.min(1.2, pitch));
-      lastX = t.clientX; lastY = t.clientY;
-    }
-  }
-  e.preventDefault();
-}, { passive:false });
-
-look.addEventListener('touchend', e => { lookId = null; });
-
-// ===== Тап по тумблеру (Raycaster) =====
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
-const dom = renderer.domElement;
 
-dom.addEventListener('pointerdown', e => {
-  // Игнорируем тапы по UI
-  if (e.target !== dom) return;
-  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
-  raycaster.setFromCamera(pointer, camera);
-  const hits = raycaster.intersectObjects(toggles);
-  if (hits.length > 0) {
-    const t = hits[0].object;
-    t.userData.on = !t.userData.on;
-    t.material = t.userData.on ? onMat : offMat.clone();
-    bits[t.userData.bitIndex] = t.userData.on ? 1 : 0;
+document.getElementById('playBtn').addEventListener('click', () => {
+  document.getElementById('startScreen').style.display = 'none';
+  document.getElementById('game').style.display = 'block';
+  if (!gameStarted) {
+    initGame();
+    gameStarted = true;
   }
 });
 
-// ===== Движение =====
-function updateMovement(dt) {
-  const speed = 3.5;
-  const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-  const right   = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-  camera.position.addScaledVector(forward, -joyVector.y * speed * dt);
-  camera.position.addScaledVector(right,    joyVector.x * speed * dt);
-  // Держим в пределах отсека
-  camera.position.x = Math.max(-5, Math.min(5, camera.position.x));
-  camera.position.z = Math.max(-3.2, Math.min(5, camera.position.z));
-  camera.position.y = 1.6;
-  // Направление взгляда
-  camera.rotation.order = 'YXZ';
-  camera.rotation.y = yaw;
-  camera.rotation.x = pitch;
-}
-
-// ===== Проверка ответа =====
-const msg = document.getElementById('msg');
-document.getElementById('checkBtn').addEventListener('click', () => {
-  const value = parseInt(bits.join(''), 2);
-  msg.style.display = 'block';
-  msg.className = 'ok';
-  if (value === 173) {
-    msg.textContent = '✅ Верно! 173 = ' + bits.join('') + '\nСистема оживает…';
-    lamp.color.set(0x66ff99);
-    scene.background = new THREE.Color(0x0a1a10);
-  } else {
-    msg.className = 'bad';
-    msg.textContent = '❌ Неверно. Сейчас: ' + bits.join('') + ' = ' + value + '\nНужно 173. Попробуй ещё.';
-  }
-  setTimeout(() => { msg.style.display = 'none'; }, 3000);
+document.getElementById('backBtn').addEventListener('click', () => {
+  document.getElementById('game').style.display = 'none';
+  document.getElementById('startScreen').style.display = 'flex';
 });
 
-// ===== Ресайз =====
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
+function initGame() {
+  // ===== Сцена =====
+  renderer = new THREE.WebGLRenderer({ antialias: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
-});
+  document.getElementById('scene').appendChild(renderer.domElement);
 
-// ===== Цикл =====
-let last = performance.now();
-function animate(now) {
-  const dt = Math.min((now - last) / 1000, 0.05);
-  last = now;
-  updateMovement(dt);
-  renderer.render(scene, camera);
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x05080f);
+  scene.fog = new THREE.Fog(0x05080f, 5, 25);
+
+  camera = new THREE.PerspectiveCamera(70, window.innerWidth/window.innerHeight, 0.1, 100);
+  camera.position.set(0, 1.6, 4);
+
+  scene.add(new THREE.AmbientLight(0x334466, 1.2));
+  lamp = new THREE.PointLight(0x66ccff, 2, 20);
+  lamp.position.set(0, 3, 0);
+  scene.add(lamp);
+
+  // Пол и стена
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(12, 12),
+    new THREE.MeshStandardMaterial({ color:0x1a2230, roughness:0.9 })
+  );
+  floor.rotation.x = -Math.PI/2;
+  scene.add(floor);
+
+  const wall = new THREE.Mesh(
+    new THREE.BoxGeometry(12, 4, 0.3),
+    new THREE.MeshStandardMaterial({ color:0x141b28, roughness:0.8 })
+  );
+  wall.position.set(0, 2, -4);
+  scene.add(wall);
+
+  // Панель тумблеров
+  onMat  = new THREE.MeshStandardMaterial({ color:0x44ff88, emissive:0x116622, emissiveIntensity:1 });
+  offMat = new THREE.MeshStandardMaterial({ color:0x334455, roughness:0.6 });
+  const panelGroup = new THREE.Group();
+  panelGroup.position.set(0, 1.6, -3.7);
+  scene.add(panelGroup);
+
+  for (let i = 0; i < 8; i++) {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.9, 0.3), offMat.clone());
+    t.position.set(-1.75 + i*0.5, 0, 0);
+    t.userData = { bitIndex: i, on: false };
+    panelGroup.add(t);
+    toggles.push(t);
+  }
+
+  // ===== Тач-управление =====
+  const joy = document.getElementById('joy');
+  const knob = document.getElementById('joyKnob');
+
+  joy.addEventListener('touchstart', e => {
+    joyActive = true;
+    const r = joy.getBoundingClientRect();
+    joyStart = { x: r.left + r.width/2, y: r.top + r.height/2 };
+    e.preventDefault();
+  }, { passive:false });
+
+  joy.addEventListener('touchmove', e => {
+    if (!joyActive) return;
+    const t = e.touches[0];
+    let dx = t.clientX - joyStart.x;
+    let dy = t.clientY - joyStart.y;
+    const max = 40, len = Math.hypot(dx, dy) || 1;
+    if (len > max) { dx = dx/len*max; dy = dy/len*max; }
+    knob.style.left = (40 + dx) + 'px';
+    knob.style.top  = (40 + dy) + 'px';
+    joyVector = { x: dx/max, y: dy/max };
+    e.preventDefault();
+  }, { passive:false });
+
+  const resetJoy = () => {
+    joyActive = false; joyVector = { x:0, y:0 };
+    knob.style.left = '40px'; knob.style.top = '40px';
+  };
+  joy.addEventListener('touchend', resetJoy);
+  joy.addEventListener('touchcancel', resetJoy);
+
+  // Свайп камеры
+  const look = document.getElementById('look');
+  let lookId = null, lastX = 0, lastY = 0;
+  look.addEventListener('touchstart', e => {
+    const t = e.changedTouches[0];
+    lookId = t.identifier; lastX = t.clientX; lastY = t.clientY;
+    e.preventDefault();
+  }, { passive:false });
+  look.addEventListener('touchmove', e => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === lookId) {
+        yaw   -= (t.clientX - lastX) * 0.005;
+        pitch -= (t.clientY - lastY) * 0.005;
+        pitch = Math.max(-1.2, Math.min(1.2, pitch));
+        lastX = t.clientX; lastY = t.clientY;
+      }
+    }
+    e.preventDefault();
+  }, { passive:false });
+  look.addEventListener('touchend', () => { lookId = null; });
+
+  // Тап по тумблеру
+  const dom = renderer.domElement;
+  dom.addEventListener('pointerdown', e => {
+    if (e.target !== dom) return;
+    pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(toggles);
+    if (hits.length > 0) {
+      const t = hits[0].object;
+      t.userData.on = !t.userData.on;
+      t.material = t.userData.on ? onMat : offMat.clone();
+      bits[t.userData.bitIndex] = t.userData.on ? 1 : 0;
+    }
+  });
+
+  // Проверка
+  const msg = document.getElementById('msg');
+  document.getElementById('checkBtn').addEventListener('click', () => {
+    const value = parseInt(bits.join(''), 2);
+    msg.style.display = 'block';
+    if (value === 173) {
+      msg.className = 'ok';
+      msg.textContent = '✅ Верно! 173 = ' + bits.join('') + '\nСистема оживает…';
+      lamp.color.set(0x66ff99);
+      scene.background = new THREE.Color(0x0a1a10);
+    } else {
+      msg.className = 'bad';
+      msg.textContent = '❌ Неверно. Сейчас: ' + bits.join('') + ' = ' + value + '\nНужно 173. Попробуй ещё.';
+    }
+    setTimeout(() => { msg.style.display = 'none'; }, 3000);
+  });
+
+  // Ресайз
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // Цикл
+  let last = performance.now();
+  function animate(now) {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    // Движение
+    const speed = 3.5;
+    const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+    const right   = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+    camera.position.addScaledVector(forward, -joyVector.y * speed * dt);
+    camera.position.addScaledVector(right,    joyVector.x * speed * dt);
+    camera.position.x = Math.max(-5, Math.min(5, camera.position.x));
+    camera.position.z = Math.max(-3.2, Math.min(5, camera.position.z));
+    camera.position.y = 1.6;
+    camera.rotation.order = 'YXZ';
+    camera.rotation.y = yaw;
+    camera.rotation.x = pitch;
+    renderer.render(scene, camera);
+    requestAnimationFrame(animate);
+  }
   requestAnimationFrame(animate);
 }
-requestAnimationFrame(animate);
 </script>
 </body>
 </html>
